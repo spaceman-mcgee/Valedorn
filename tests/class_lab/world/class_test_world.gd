@@ -1,6 +1,6 @@
 extends Node2D
 ## Lightweight test world. Keep Greenmere and your combat_lab separate.
-const LAB_PLAYER_SCENE = preload("res://class_lab/player/lab_player.tscn")
+const LAB_PLAYER_SCENE = preload("res://tests/class_lab/player/lab_player.tscn")
 
 @onready var title_label: Label = $HUD/Overlay/TopLeft/TitleLabel
 @onready var controls_label: Label = $HUD/Overlay/TopLeft/ControlsLabel
@@ -38,7 +38,7 @@ func _process(_delta: float) -> void:
     xp_label.text = "LEVEL %d      XP %d/%d" % [player.progression.level, player.progression.experience, player.progression.xp_required()]
 
 func _back() -> void:
-    get_tree().change_scene_to_file("res://class_lab/ui/class_select.tscn")
+    get_tree().change_scene_to_file("res://tests/class_lab/ui/class_select.tscn")
 
 func _draw() -> void:
     for x in range(-550, 551, 32):

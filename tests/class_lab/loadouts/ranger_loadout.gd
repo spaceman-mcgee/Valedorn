@@ -1,4 +1,4 @@
-extends "res://class_lab/loadouts/base_loadout.gd"
+extends "res://tests/class_lab/loadouts/base_loadout.gd"
 ## Quick Shot / Charged Shot / Multishot.
 ## Tune these exports in Player -> AbilityHost -> Ranger.
 

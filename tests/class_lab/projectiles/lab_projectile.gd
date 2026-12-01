@@ -9,7 +9,7 @@ var visual_kind: String = "arrow"
 var tint: Color = Color(0.95, 0.78, 0.36)
 var splash_radius: float = 0.0
 
-const IMPACT_SCENE = preload("res://class_lab/effects/lab_flash.tscn")
+const IMPACT_SCENE = preload("res://tests/class_lab/effects/lab_flash.tscn")
 
 func setup(new_direction: Vector2, new_damage: int, kind: String = "arrow", speed: float = 470.0, color: Color = Color(0.95, 0.78, 0.36), splash: float = 0.0) -> void:
     direction = new_direction.normalized()

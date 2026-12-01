@@ -73,7 +73,7 @@ func _fire_projectile(direction: Vector2, amount: int, kind: String = "arrow", s
     var projectile = PROJECTILE_SCENE.instantiate()
     get_tree().current_scene.add_child(projectile)
     projectile.global_position = actor.global_position + direction.normalized() * 18.0
-    projectile.setup(direction, amount, kind, speed, color, splash)
+    projectile.setup(direction, amount + GameState.damage_bonus(), kind, speed, color, splash)
 
 func _flash_world(at_position: Vector2, radius: float, color: Color, seconds: float = 0.22) -> void:
     var fx = FLASH_SCENE.instantiate()
@@ -101,7 +101,7 @@ func _damage_circle(center: Vector2, radius: float, amount: int, cone_direction:
             var target_direction: Vector2 = (area_node.global_position - actor.global_position).normalized()
             if target_direction.dot(cone_direction.normalized()) < minimum_dot:
                 continue
-        area.call("take_damage", amount)
+        area.call("take_damage", amount + GameState.damage_bonus())
 
 func _damage_line(start: Vector2, distance: float, amount: int) -> void:
     var end := start + aim() * distance
@@ -112,4 +112,4 @@ func _damage_line(start: Vector2, distance: float, amount: int) -> void:
     if not hit.is_empty():
         var area: Object = hit["collider"]
         if area.has_method("take_damage"):
-            area.call("take_damage", amount)
+            area.call("take_damage", amount + GameState.damage_bonus())

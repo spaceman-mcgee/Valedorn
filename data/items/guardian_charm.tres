@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ValItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://systems/equipment/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guardian_charm"
+display_name = "Guardian Charm"
+damage_bonus = 2

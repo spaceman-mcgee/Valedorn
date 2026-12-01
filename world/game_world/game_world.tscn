@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://diiwusaio4l78"]
 
 [ext_resource type="Script" uid="uid://becbtpwen3pqm" path="res://world/game_world/game_world.gd" id="1"]
-[ext_resource type="PackedScene" uid="uid://b8l6tt6v5d4l7" path="res://world/class_entry.tscn" id="2_nx7k0"]
+[ext_resource type="PackedScene" uid="uid://dtbi1n1u8sudo" path="res://world/class_entry/class_entry.tscn" id="2_nx7k0"]
 [ext_resource type="PackedScene" uid="uid://ls76sqo3hyjt" path="res://ui/HUD/hud.tscn" id="4_upu1s"]
 [ext_resource type="Texture2D" uid="uid://yucw4aj5euia" path="res://assets/tiles/tree.png" id="5_nx7k0"]
-[ext_resource type="PackedScene" uid="uid://ck6cyj42j2mm1" path="res://actors/player/player.tscn" id="6_hcood"]
 [ext_resource type="PackedScene" uid="uid://djevc78lw6mip" path="res://actors/enemies/hobgoblin/hobgoblin.tscn" id="6_sp01v"]
 
 [node name="GameWorld" type="Node2D" unique_id=428666019]
@@ -27,7 +26,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 470.0
 offset_bottom = 40.0
-text = "Greenmere • First playable world (placeholder)"
+text = "Valedorn combat arena   •   F6 Dungeon"
 
 [node name="HUD" parent="." unique_id=616328297 instance=ExtResource("4_upu1s")]
 
@@ -64,6 +63,3 @@ position = Vector2(135, 476)
 
 [node name="Hobgoblin6" parent="." unique_id=281701680 instance=ExtResource("6_sp01v")]
 position = Vector2(846, 59)
-
-[node name="TrainingPlayer" parent="." unique_id=389452977 instance=ExtResource("6_hcood")]
-position = Vector2(376, 279)

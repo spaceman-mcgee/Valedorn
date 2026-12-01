@@ -20,7 +20,7 @@ func _hierophant() -> void:
     _go("Hierophant")
 
 func _back() -> void:
-    get_tree().change_scene_to_file("res://ui/main_menu.tscn")
+    get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
 
 func _go(class_choice: String) -> void:
     var state := get_node_or_null("/root/GameState")
@@ -28,4 +28,4 @@ func _go(class_choice: String) -> void:
         push_error("The workshop selector requires the existing GameState autoload.")
         return
     state.call("start_new_game", {"name":"Class Playtester", "class_id":class_choice})
-    get_tree().change_scene_to_file("res://world/game_world.tscn")
+    get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")

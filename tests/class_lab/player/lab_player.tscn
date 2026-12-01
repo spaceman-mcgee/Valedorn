@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://fg8853ivuwq"]
 
-[ext_resource type="Script" path="res://class_lab/player/lab_player.gd" id="1_4fo75"]
-[ext_resource type="Script" path="res://class_lab/components/lab_energy.gd" id="2_aabey"]
-[ext_resource type="Script" path="res://class_lab/components/lab_progression.gd" id="3_sp0h4"]
-[ext_resource type="Script" path="res://class_lab/loadouts/warrior_loadout.gd" id="4_8aysr"]
-[ext_resource type="Script" path="res://class_lab/loadouts/ranger_loadout.gd" id="5_risee"]
-[ext_resource type="Script" path="res://class_lab/loadouts/magister_loadout.gd" id="6_50q53"]
-[ext_resource type="Script" path="res://class_lab/loadouts/hierophant_loadout.gd" id="7_0ryxp"]
+[ext_resource type="Script" path="res://tests/class_lab/player/lab_player.gd" id="1_4fo75"]
+[ext_resource type="Script" path="res://tests/class_lab/components/lab_energy.gd" id="2_aabey"]
+[ext_resource type="Script" path="res://tests/class_lab/components/lab_progression.gd" id="3_sp0h4"]
+[ext_resource type="Script" path="res://tests/class_lab/loadouts/warrior_loadout.gd" id="4_8aysr"]
+[ext_resource type="Script" path="res://tests/class_lab/loadouts/ranger_loadout.gd" id="5_risee"]
+[ext_resource type="Script" path="res://tests/class_lab/loadouts/magister_loadout.gd" id="6_50q53"]
+[ext_resource type="Script" path="res://tests/class_lab/loadouts/hierophant_loadout.gd" id="7_0ryxp"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 

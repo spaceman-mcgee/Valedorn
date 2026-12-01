@@ -170,8 +170,6 @@ func _physics_process(delta: float) -> void:
 
 
 	
-	if Engine.get_physics_frames() % 30 == 0:
-		print("Current invulnerability: ", invulnerability_timer)
 	
 	if not attacking:
 		combo_timer = maxf(0.0, combo_timer - delta)
@@ -350,7 +348,7 @@ func _check_sword_hits() -> void:
 		if combo_step == 3:
 			damage = 18
 
-		target.take_damage(damage)
+		target.take_damage(damage + GameState.damage_bonus())
 
 
 func _finish_attack() -> void:
@@ -625,7 +623,7 @@ func _update_whirlwind(delta: float) -> void:
 		whirlwind_hits[target_id] = true
 
 		# Use our existing damage system.
-		target_area.take_damage(whirlwind_damage)
+		target_area.take_damage(whirlwind_damage + GameState.damage_bonus())
 
 	if whirlwind_time_left <= 0.0:
 		_stop_whirlwind()
@@ -822,7 +820,7 @@ func _check_heavy_hits() -> void:
 			continue
 
 		heavy_hits[target_id] = true
-		target_area.take_damage(heavy_damage_amount)
+		target_area.take_damage(heavy_damage_amount + GameState.damage_bonus())
 
 
 func _cancel_heavy_attack() -> void:

@@ -1,35 +1,75 @@
 [gd_scene format=3 uid="uid://cy5rgu7il8uqm"]
 
-[ext_resource type="Texture2D" uid="uid://co8ih0d51puth" path="res://assets/actors/player.png" id="1_5oih7"]
+[ext_resource type="Script" path="res://ui/menus/main_menu.gd" id="1"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_vjxd3"]
+[node name="MainMenu" type="Control" unique_id=513713930]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_i66qe"]
-size = Vector2(44, 18)
+[node name="Background" type="ColorRect" parent="." unique_id=1113977717]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.065, 0.1, 0.12, 1)
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_i66qe"]
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=792818237]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="TrainingPlayer" type="CharacterBody2D" unique_id=389452977]
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=1415390736]
+layout_mode = 2
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=337983658]
-texture = ExtResource("1_5oih7")
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/PanelContainer" unique_id=1416479613]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=54104314]
-scale = Vector2(2, 2)
-shape = SubResource("CircleShape2D_vjxd3")
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer/MarginContainer" unique_id=1489931825]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=688193424]
+[node name="Title" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=610394859]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "VALEDORN"
+horizontal_alignment = 1
 
-[node name="SwordPivot" type="Node2D" parent="." unique_id=1331419674]
+[node name="Subtitle" type="Label" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1982155250]
+layout_mode = 2
+text = "An Exploration Fantasy RPG"
+horizontal_alignment = 1
 
-[node name="SwordHitbox" type="Area2D" parent="SwordPivot" unique_id=1992838457]
+[node name="Spacer" type="Control" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=468858700]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SwordPivot/SwordHitbox" unique_id=802480747]
-position = Vector2(35, 0)
-shape = SubResource("RectangleShape2D_i66qe")
+[node name="NewGameButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1089627566]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "New Game"
 
-[node name="WhirlwindHitbox" type="Area2D" parent="." unique_id=354767791]
+[node name="ContinueButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1055797558]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+disabled = true
+text = "Continue (coming later)"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="WhirlwindHitbox" unique_id=586185861]
-scale = Vector2(12, 12)
-shape = SubResource("CircleShape2D_i66qe")
+[node name="QuitButton" type="Button" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer" unique_id=1386033165]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Quit"

@@ -33,7 +33,7 @@ func _on_class_changed(index: int) -> void:
 	class_description.text = GameState.CLASS_DESCRIPTIONS.get(selected_class, "")
 
 func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file("res://ui/main_menu.tscn")
+	get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
 
 func _on_begin_pressed() -> void:
 	var player_name := name_input.text.strip_edges()
@@ -50,4 +50,4 @@ func _on_begin_pressed() -> void:
 		"hair_color": hair_color_select.get_item_text(hair_color_select.selected),
 		"skin_palette": skin_palette_select.get_item_text(skin_palette_select.selected)
 	})
-	get_tree().change_scene_to_file("res://world/game_world.tscn")
+	get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")

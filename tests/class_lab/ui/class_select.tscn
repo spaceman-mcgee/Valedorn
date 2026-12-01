@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://0tfg6dxgg1ka"]
 
-[ext_resource type="Script" path="res://class_lab/ui/class_select.gd" id="1_1okwq"]
+[ext_resource type="Script" path="res://tests/class_lab/ui/class_select.gd" id="1_1okwq"]
 
 [node name="ClassSelect" type="Control" unique_id=1089283216]
 layout_mode = 3

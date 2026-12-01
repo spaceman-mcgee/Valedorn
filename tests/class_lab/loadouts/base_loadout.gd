@@ -12,8 +12,8 @@ var charge_elapsed: float = 0.0
 var charge_seconds: float = 0.65
 var basic_interval_remaining: float = 0.0
 
-const PROJECTILE_SCENE = preload("res://class_lab/projectiles/lab_projectile.tscn")
-const FLASH_SCENE = preload("res://class_lab/effects/lab_flash.tscn")
+const PROJECTILE_SCENE = preload("res://tests/class_lab/projectiles/lab_projectile.tscn")
+const FLASH_SCENE = preload("res://tests/class_lab/effects/lab_flash.tscn")
 
 func bind_player(new_actor) -> void:
     actor = new_actor

@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://class_lab/world/class_test_world.gd" id="1"]
-[ext_resource type="PackedScene" path="res://class_lab/targets/lab_target.tscn" id="2"]
+[ext_resource type="Script" path="res://tests/class_lab/world/class_test_world.gd" id="1"]
+[ext_resource type="PackedScene" path="res://tests/class_lab/targets/lab_target.tscn" id="2"]
 
 [node name="ClassTestWorld" type="Node2D"]
 script = ExtResource("1")

@@ -1,4 +1,4 @@
-extends "res://class_lab/loadouts/base_loadout.gd"
+extends "res://tests/class_lab/loadouts/base_loadout.gd"
 ## Cursor-located damaging sprites; Radiance hold-to-heal; self-centered tendrils.
 @export var sprite_interval: float = 0.33
 @export var sprite_damage: int = 14

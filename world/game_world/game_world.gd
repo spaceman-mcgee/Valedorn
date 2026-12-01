@@ -1,25 +1,18 @@
 extends Node2D
-## The persistent gameplay scene. For now this is a small test world;
-## later this scene can contain region instances and shared UI.
 
 @export var player_scene: PackedScene
 @onready var player_spawn: Marker2D = $PlayerSpawn
 
 func _ready() -> void:
 	if player_scene == null:
-		push_error("GameWorld: assign your player.tscn to Player Scene in the Inspector.")
+		push_error("GameWorld needs a ClassEntry scene.")
 		return
 
-	var player := player_scene.instantiate()
-	add_child(player)
-	if player is Node2D:
-		player.global_position = player_spawn.global_position
+	var entry := player_scene.instantiate() as ValClassEntry
+	entry.position = to_local(player_spawn.global_position)
+	entry.player_changed.connect($HUD.bind_player)
+	add_child(entry)
 
-	if player.has_method("apply_character_setup"):
-		player.call("apply_character_setup", GameState.character_data)
-
-	if GameState.has_character():
-		print("Entering Valedorn as ", GameState.character_data.get("name", "Adventurer"),
-			" (", GameState.character_data.get("class_id", "Warrior"), ")")
-	else:
-		print("Game World started directly without a character. Test mode.")
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F6:
+		get_tree().change_scene_to_file("res://world/dungeons/dungeon.tscn")

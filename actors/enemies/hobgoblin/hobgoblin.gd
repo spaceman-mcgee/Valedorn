@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal defeated
+
 # First Valedorn Hobgoblin: chase, directional attack, stagger, HP, respawn.
 
 enum State { IDLE, CHASE, WINDUP, RECOVERY, STAGGER, DEAD }
@@ -168,6 +170,7 @@ func _spawn_impact(amount: int) -> void:
 
 
 func _die() -> void:
+	defeated.emit()
 	# If the player has the Progression node from our earlier milestone,
 	# award XP; otherwise the enemy works without any progression system.
 	if is_instance_valid(target):

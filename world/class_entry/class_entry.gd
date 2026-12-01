@@ -1,4 +1,7 @@
+class_name ValClassEntry
 extends Node2D
+
+signal player_changed(player: Node2D)
 ## A scene-level factory. Existing GameWorld can instantiate this as its player_scene.
 ## Its real CharacterBody2D player is a child and can change classes while testing.
 @export var warrior_scene: PackedScene
@@ -30,7 +33,7 @@ func apply_character_setup(data: Dictionary) -> void:
 			spawn_class(requested)
 
 func spawn_class(requested: String) -> void:
-	if requested not in ["Warrior", "Ranger", "Magister", "Hierophant"]:
+	if requested not in GameState.PLAYABLE_CLASSES:
 		push_warning("ClassEntry: unknown class: " + requested)
 		return
 	var scene_to_use: PackedScene = warrior_scene if requested == "Warrior" else shared_other_classes_scene
@@ -50,6 +53,7 @@ func spawn_class(requested: String) -> void:
 
 	if active_player != null and is_instance_valid(active_player):
 		active_player.remove_from_group("player")
+		remove_child(active_player)
 		active_player.queue_free()
 
 	add_child(new_player)
@@ -65,7 +69,7 @@ func spawn_class(requested: String) -> void:
 	var camera: Camera2D = new_player.get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
 		camera.make_current()
-	print("Valedorn: using class ", requested)
+	player_changed.emit(new_player)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not enable_debug_switching or not event is InputEventKey:

@@ -1,4 +1,4 @@
-extends "res://class_lab/loadouts/base_loadout.gd"
+extends "res://tests/class_lab/loadouts/base_loadout.gd"
 ## Blue Arcane Bolts; steerable beam on RMB release; Fireball on 1.
 ## Full predictive Fireball targeting is planned after this playable stand-in.
 @export var bolt_interval: float = 0.27

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dhi7tikxgiqyq"]
 
-[ext_resource type="Script" path="res://class_lab/targets/lab_target.gd" id="1_dg4vc"]
-[ext_resource type="Script" path="res://class_lab/targets/lab_target_hurtbox.gd" id="2_snwf5"]
+[ext_resource type="Script" path="res://tests/class_lab/targets/lab_target.gd" id="1_dg4vc"]
+[ext_resource type="Script" path="res://tests/class_lab/targets/lab_target_hurtbox.gd" id="2_snwf5"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 radius = 19.0

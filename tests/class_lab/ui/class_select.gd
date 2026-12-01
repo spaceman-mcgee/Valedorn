@@ -28,10 +28,10 @@ func _choose_hierophant() -> void:
 
 func _choose(which: String) -> void:
     ClassLabSession.selected_class = which
-    get_tree().change_scene_to_file("res://class_lab/world/class_test_world.tscn")
+    get_tree().change_scene_to_file("res://tests/class_lab/world/class_test_world.tscn")
 
 func _back() -> void:
-    if ResourceLoader.exists("res://ui/main_menu.tscn"):
-        get_tree().change_scene_to_file("res://ui/main_menu.tscn")
+    if ResourceLoader.exists("res://ui/menus/main_menu.tscn"):
+        get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
     else:
         get_tree().quit()

@@ -1,4 +1,4 @@
-extends "res://class_lab/loadouts/base_loadout.gd"
+extends "res://tests/class_lab/loadouts/base_loadout.gd"
 ## Stand-in ONLY. Your working combat_lab Warrior combo is deliberately untouched.
 @export var sword_damage: int = 10
 @export var sword_interval: float = 0.28

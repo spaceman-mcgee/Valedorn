@@ -21,7 +21,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
-GameState="*uid://b5hh1nvf51w2q"
+GameState="*res://core/game_state.gd"
 
 [display]
 
