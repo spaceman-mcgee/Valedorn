@@ -1,0 +1,101 @@
+# Valedorn — Game Design Foundation
+
+## One-sentence pitch
+
+**A top-down pixel-art fantasy action RPG where every settlement has stories to uncover, every route conceals something worth finding, and exploration changes the fate of Valedorn and Aurelion.**
+
+## Player fantasy
+
+You are not immediately a legendary chosen hero. You're an unproven traveler who can earn a reputation with local communities and the Adventurers Guild. You journey from relatively safe southern settlements toward ancient secrets, rival factions, ruins, occupied northern lands, and the mystery of the sentient seals.
+
+## Design pillars
+
+1. **Curiosity rewarded.** Hidden passages, journals, objects, NPC dialogue, and environmental puzzles all reward going off the main road. Important rewards are not just stat upgrades; they include new story context and relationships.
+2. **Believable settlements.** Villagers have routines, goods, needs, and opinions. A town is a place to return to, not a list of shop interfaces.
+3. **Readable action combat.** Relatively small enemy groups with distinct attacks, telegraphs, stamina/evasion later, and tactical equipment choices. No automatic grinding or inflated item numbers.
+4. **Faction consequences.** Guild, Crown, coastal traders, northern houses, and ancient guardians may each see the region differently. Quests change local trust and access without forcing simplistic good/evil decisions.
+5. **Slow mystery, big world.** The Ninth Lantern and ancient constructs are late-game payoff, not a tutorial cutscene. Early clues hint at something much older than the kingdoms.
+
+## Core loop
+
+**Explore → Notice a mystery → Talk/investigate → Survive an obstacle → Gain knowledge/gear/trust → Unlock routes → Explore farther.**
+
+NPC quests should let the player use observation, exploration, dialogue, or combat where possible. Combat should be a meaningful option, not the only solution to every problem. Players can also return to safe settlements to shop and hear updates.
+
+## First playable chapter: Whispers at the Woodland's Edge
+
+**Setting:** Greenmere and the nearby Twilight Woods.
+
+**Starting situation:** The player arrives in Greenmere as sightings of strange lights worry the loggers. A local girl, Tamsin Alder, asks for help.
+
+**Prototype beats:**
+
+1. Arrive in Greenmere, hear rumors from Reeve, shop at Edda's, and read the noticeboard.
+2. Accept Tamsin's request.
+3. Walk east to the Twilight Woods, search for a boundary stone, lantern, and unusual tracks in any order.
+4. Learn that the boundary markers are ancient seals; find the words **Ninth Lantern** scratched beneath a lantern.
+5. A Moss Wisp manifests. Fight it with the starting sword and healing tonics.
+6. Return to Tamsin for a reward and a hint toward the larger mystery.
+
+**What the prototype deliberately omits:** a world map, the larger capital Valeris, interiors, multiple weapons, dialogue decisions, alternative non-combat solutions, complex combat animations, and a full character-creation system. Adding those before the basic explore/quest/fight/return loop is enjoyable will slow down iteration.
+
+## World expansion roadmap
+
+| Zone | What it adds | Possible adventure |
+| --- | --- | --- |
+| **Greenmere / Greenfold** | First quests, woodland travel, gathering, local relationships | Logging disputes and failing ward stones |
+| **Valeris** | Dense city NPC systems, merchants, Adventurers Guild, politics | Disappearing records in the Grand Courts |
+| **Crownroad** | Travel encounters, routes, trade, caravans | Bandits, soldiers, or difficult moral choices |
+| **Blackwake / Black Fort** | Coastal gameplay, pirates, ruins and dungeon bosses | The Dread Baron of Yaogul beneath the fortress |
+| **Lumenhold** | Divided northern factions and occupation consequences | Choose whom to aid in a fractured capital |
+| **Winter's Vigil** | Cold-biome survival and ancient magical technology | Discover a greater seal and the truth of the war |
+
+## Proposed progression (not in the playable prototype yet)
+
+- **Discovery experience:** locations, lore entries, routes, or clever problem-solving reward small amounts of XP, not just monster kills.
+- **Character stats:** health, stamina, strength, agility, insight, and willpower; keep the first implementation simple.
+- **Equipment:** weapon, body armor, accessory, and two consumable slots. Every upgrade should feel like a gameplay choice.
+- **Enemy ecology:** woodland creatures, bandits, cult remnants, arcane manifestations, constructs, undead — differentiated by region.
+- **Quest state:** a data-driven journal with states `unseen`, `available`, `active`, `ready_to_turn_in`, `completed`, `failed` where appropriate.
+- **World events:** faction relationships and player decisions change guards, shop inventories, roads, and dialogue.
+
+## Technical direction
+
+The supplied 0.1 prototype prioritizes getting *something playable*. `world.gd` draws tiles and scene objects directly, which keeps the first project simple. Once the concept is proven, do not keep putting every system inside `game.gd`.
+
+The recommended 0.2 architecture is:
+
+```
+scenes/
+  player/Player.tscn
+  enemies/MossWisp.tscn
+  levels/Greenmere.tscn
+  levels/TwilightWoods.tscn
+  ui/HUD.tscn
+  ui/DialogueBox.tscn
+scripts/
+  components/HealthComponent.gd
+  components/Interactable.gd
+  systems/QuestManager.gd        # autoload
+  systems/GameState.gd           # autoload
+  systems/InventoryManager.gd    # autoload
+  systems/SaveManager.gd         # autoload
+resources/
+  quests/*.tres
+  items/*.tres
+  dialogues/*.tres
+```
+
+Move toward scene composition, custom Resources for items and quests, and TileMapLayer for editable maps, while keeping the first version's story as a regression test.
+
+## Concrete 0.2 priorities
+
+1. Test this kit and fix any interaction and collision issues.
+2. Move the player, wisp, and HUD into separate scenes you can edit visually.
+3. Introduce `TileMapLayer` and an actual shared TileSet, so you can paint towns without writing code.
+4. Make dialogue data-driven and introduce one consequential choice for the first investigation.
+5. Replace a single sword swing with an animated four-direction attack and readable enemy windup.
+6. Add discoverable landmarks and a simple map journal.
+7. Add automated build/test checks when the systems grow.
+
+**First game-development principle:** polish the small explore/quest/fight/return cycle before expanding the world map.

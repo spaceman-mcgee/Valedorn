@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://class_lab/targets/lab_target.gd" id="1"]
+[ext_resource type="Script" path="res://class_lab/targets/lab_target_hurtbox.gd" id="2"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+radius = 19.0
+
+[node name="TestTarget" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_1")
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+offset_left = -23.0
+offset_top = -33.0
+offset_right = 23.0
+offset_bottom = -26.0
+mouse_filter = 2
+show_percentage = false

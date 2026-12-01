@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://fg8853ivuwq"]
+
+[ext_resource type="Script" path="res://class_lab/player/lab_player.gd" id="1_4fo75"]
+[ext_resource type="Script" path="res://class_lab/components/lab_energy.gd" id="2_aabey"]
+[ext_resource type="Script" path="res://class_lab/components/lab_progression.gd" id="3_sp0h4"]
+[ext_resource type="Script" path="res://class_lab/loadouts/warrior_loadout.gd" id="4_8aysr"]
+[ext_resource type="Script" path="res://class_lab/loadouts/ranger_loadout.gd" id="5_risee"]
+[ext_resource type="Script" path="res://class_lab/loadouts/magister_loadout.gd" id="6_50q53"]
+[ext_resource type="Script" path="res://class_lab/loadouts/hierophant_loadout.gd" id="7_0ryxp"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+
+[node name="LabPlayer" type="CharacterBody2D" unique_id=1190420171]
+script = ExtResource("1_4fo75")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1181949173]
+shape = SubResource("CircleShape2D_1")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=883039525]
+zoom = Vector2(1.5, 1.5)
+position_smoothing_enabled = true
+
+[node name="Energy" type="Node" parent="." unique_id=1882292386]
+script = ExtResource("2_aabey")
+
+[node name="Progression" type="Node" parent="." unique_id=344967785]
+script = ExtResource("3_sp0h4")
+
+[node name="AbilityHost" type="Node2D" parent="." unique_id=1560758765]
+
+[node name="Warrior" type="Node2D" parent="AbilityHost" unique_id=682781328]
+script = ExtResource("4_8aysr")
+
+[node name="Ranger" type="Node2D" parent="AbilityHost" unique_id=1898893064]
+script = ExtResource("5_risee")
+quickshot_interval = 0.5
+quickshot_damage = 12
+
+[node name="Magister" type="Node2D" parent="AbilityHost" unique_id=625278937]
+script = ExtResource("6_50q53")
+
+[node name="Hierophant" type="Node2D" parent="AbilityHost" unique_id=292488285]
+script = ExtResource("7_0ryxp")

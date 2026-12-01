@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://ddt28h13wa3hi"]
+
+[ext_resource type="Script" uid="uid://r6lawbn4u7wg" path="res://combat_lab/thornling.gd" id="1_s5c77"]
+[ext_resource type="Script" uid="uid://47qwtl1yrgt6" path="res://combat_lab/thornling_hurtbox.gd" id="2_s5c77"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_i66qe"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_6dijr"]
+
+[node name="Thornling" type="CharacterBody2D" unique_id=1760777844]
+script = ExtResource("1_s5c77")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=155203582]
+shape = SubResource("CircleShape2D_i66qe")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=742882954]
+script = ExtResource("2_s5c77")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=369559592]
+scale = Vector2(2, 2)
+shape = SubResource("CircleShape2D_6dijr")

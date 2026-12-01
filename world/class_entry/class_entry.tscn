@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dtbi1n1u8sudo"]
+
+[ext_resource type="Script" uid="uid://ch8fnvo2g4gjl" path="res://world/class_entry.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://ck6cyj42j2mm1" path="res://actors/player/player.tscn" id="2_56u4k"]
+
+[node name="ClassEntry" type="Node2D" unique_id=1282144274]
+script = ExtResource("1")
+warrior_scene = ExtResource("2_56u4k")

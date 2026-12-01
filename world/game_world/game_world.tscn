@@ -1,0 +1,69 @@
+[gd_scene format=3 uid="uid://diiwusaio4l78"]
+
+[ext_resource type="Script" uid="uid://becbtpwen3pqm" path="res://world/game_world/game_world.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://b8l6tt6v5d4l7" path="res://world/class_entry.tscn" id="2_nx7k0"]
+[ext_resource type="PackedScene" uid="uid://ls76sqo3hyjt" path="res://ui/HUD/hud.tscn" id="4_upu1s"]
+[ext_resource type="Texture2D" uid="uid://yucw4aj5euia" path="res://assets/tiles/tree.png" id="5_nx7k0"]
+[ext_resource type="PackedScene" uid="uid://ck6cyj42j2mm1" path="res://actors/player/player.tscn" id="6_hcood"]
+[ext_resource type="PackedScene" uid="uid://djevc78lw6mip" path="res://actors/enemies/hobgoblin/hobgoblin.tscn" id="6_sp01v"]
+
+[node name="GameWorld" type="Node2D" unique_id=428666019]
+script = ExtResource("1")
+player_scene = ExtResource("2_nx7k0")
+
+[node name="Ground" type="ColorRect" parent="." unique_id=7281801]
+z_index = -100
+offset_right = 960.0
+offset_bottom = 540.0
+color = Color(0.18, 0.34, 0.25, 1)
+
+[node name="PlayerSpawn" type="Marker2D" parent="." unique_id=144423289]
+position = Vector2(480, 270)
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=514955237]
+
+[node name="WorldLabel" type="Label" parent="CanvasLayer" unique_id=176379731]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 470.0
+offset_bottom = 40.0
+text = "Greenmere • First playable world (placeholder)"
+
+[node name="HUD" parent="." unique_id=616328297 instance=ExtResource("4_upu1s")]
+
+[node name="Tree" type="Sprite2D" parent="." unique_id=1824000088]
+position = Vector2(265, 422)
+texture = ExtResource("5_nx7k0")
+
+[node name="Tree2" type="Sprite2D" parent="." unique_id=116295708]
+position = Vector2(248, 162)
+texture = ExtResource("5_nx7k0")
+
+[node name="Tree3" type="Sprite2D" parent="." unique_id=1491167329]
+position = Vector2(677, 449)
+texture = ExtResource("5_nx7k0")
+
+[node name="Tree4" type="Sprite2D" parent="." unique_id=110207649]
+position = Vector2(648, 152)
+texture = ExtResource("5_nx7k0")
+
+[node name="Hobgoblin" parent="." unique_id=2039294768 instance=ExtResource("6_sp01v")]
+position = Vector2(537, 387)
+
+[node name="Hobgoblin2" parent="." unique_id=875062462 instance=ExtResource("6_sp01v")]
+position = Vector2(83, 248)
+
+[node name="Hobgoblin3" parent="." unique_id=1038817029 instance=ExtResource("6_sp01v")]
+position = Vector2(414, 112)
+
+[node name="Hobgoblin4" parent="." unique_id=1704061179 instance=ExtResource("6_sp01v")]
+position = Vector2(828, 271)
+
+[node name="Hobgoblin5" parent="." unique_id=2046185132 instance=ExtResource("6_sp01v")]
+position = Vector2(135, 476)
+
+[node name="Hobgoblin6" parent="." unique_id=281701680 instance=ExtResource("6_sp01v")]
+position = Vector2(846, 59)
+
+[node name="TrainingPlayer" parent="." unique_id=389452977 instance=ExtResource("6_hcood")]
+position = Vector2(376, 279)

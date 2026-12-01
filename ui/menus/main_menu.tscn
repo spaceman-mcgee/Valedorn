@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://cy5rgu7il8uqm"]
+
+[ext_resource type="Texture2D" uid="uid://co8ih0d51puth" path="res://assets/actors/player.png" id="1_5oih7"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vjxd3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i66qe"]
+size = Vector2(44, 18)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_i66qe"]
+
+[node name="TrainingPlayer" type="CharacterBody2D" unique_id=389452977]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=337983658]
+texture = ExtResource("1_5oih7")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=54104314]
+scale = Vector2(2, 2)
+shape = SubResource("CircleShape2D_vjxd3")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=688193424]
+
+[node name="SwordPivot" type="Node2D" parent="." unique_id=1331419674]
+
+[node name="SwordHitbox" type="Area2D" parent="SwordPivot" unique_id=1992838457]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SwordPivot/SwordHitbox" unique_id=802480747]
+position = Vector2(35, 0)
+shape = SubResource("RectangleShape2D_i66qe")
+
+[node name="WhirlwindHitbox" type="Area2D" parent="." unique_id=354767791]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WhirlwindHitbox" unique_id=586185861]
+scale = Vector2(12, 12)
+shape = SubResource("CircleShape2D_i66qe")

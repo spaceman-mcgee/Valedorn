@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://b5wgbd0hnvf0q"]
+
+[ext_resource type="PackedScene" uid="uid://dytxikwg0mvq7" path="res://combat_lab/training_player.tscn" id="1_10ghf"]
+[ext_resource type="Script" uid="uid://c370damw3bs4s" path="res://combat_lab/training_player.gd" id="2_usv7b"]
+[ext_resource type="PackedScene" uid="uid://1p2qsxe6p0w" path="res://combat_lab/training_dummy.tscn" id="3_usv7b"]
+[ext_resource type="PackedScene" uid="uid://ddt28h13wa3hi" path="res://combat_lab/thornling.tscn" id="4_7kknq"]
+
+[node name="TrainingGround" type="Node2D" unique_id=1727529479]
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1777562589]
+offset_right = 960.0
+offset_bottom = 540.0
+color = Color(0.3422049, 0.3761353, 0.40907183, 1)
+
+[node name="TrainingPlayer" parent="." unique_id=450707791 instance=ExtResource("1_10ghf")]
+position = Vector2(480, 270)
+script = ExtResource("2_usv7b")
+
+[node name="TrainingDummy" parent="." unique_id=1428305375 instance=ExtResource("3_usv7b")]
+position = Vector2(288, 215)
+
+[node name="Thornling" parent="." unique_id=1760777844 instance=ExtResource("4_7kknq")]
+position = Vector2(187, 369)
+
+[node name="Thornling2" parent="." unique_id=2036732639 instance=ExtResource("4_7kknq")]
+position = Vector2(437, 424)
+
+[node name="Thornling3" parent="." unique_id=609174979 instance=ExtResource("4_7kknq")]
+position = Vector2(373, 89)
+
+[node name="Thornling4" parent="." unique_id=1964929679 instance=ExtResource("4_7kknq")]
+position = Vector2(811, 90)

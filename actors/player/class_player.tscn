@@ -1,0 +1,47 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://actors/player/class_player.gd" id="1"]
+[ext_resource type="Script" path="res://actors/player/components/energy.gd" id="2"]
+[ext_resource type="Script" path="res://actors/player/components/progression.gd" id="3"]
+[ext_resource type="Script" path="res://actors/player/components/directional_visuals.gd" id="4"]
+[ext_resource type="Script" path="res://actors/player/classes/ranger.gd" id="5"]
+[ext_resource type="Script" path="res://actors/player/classes/magister.gd" id="6"]
+[ext_resource type="Script" path="res://actors/player/classes/hierophant.gd" id="7"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+radius = 10.0
+
+[node name="ClassPlayer" type="CharacterBody2D"]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+zoom = Vector2(1.5, 1.5)
+position_smoothing_enabled = true
+
+[node name="Visuals" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="Body" type="AnimatedSprite2D" parent="Visuals"]
+texture_filter = 1
+
+[node name="Energy" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Progression" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="AbilityHost" type="Node2D" parent="."]
+
+[node name="Ranger" type="Node2D" parent="AbilityHost"]
+script = ExtResource("5")
+
+[node name="Magister" type="Node2D" parent="AbilityHost"]
+script = ExtResource("6")
+
+[node name="Hierophant" type="Node2D" parent="AbilityHost"]
+script = ExtResource("7")

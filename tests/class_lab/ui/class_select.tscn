@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://0tfg6dxgg1ka"]
+
+[ext_resource type="Script" path="res://class_lab/ui/class_select.gd" id="1_1okwq"]
+
+[node name="ClassSelect" type="Control" unique_id=1089283216]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1okwq")
+
+[node name="Background" type="ColorRect" parent="." unique_id=2123653980]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.07, 0.105, 0.115, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=319140278]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=67739378]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel" unique_id=61310797]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin" unique_id=2075735227]
+custom_minimum_size = Vector2(590, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/VBox" unique_id=264396746]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "VALEDORN  |  CLASS PLAYTEST"
+horizontal_alignment = 1
+
+[node name="Description" type="Label" parent="Center/Panel/Margin/VBox" unique_id=1077692957]
+layout_mode = 2
+text = "Pick a class to enter the combat lab. Art is placeholder; mechanics are playable."
+horizontal_alignment = 1
+
+[node name="Choices" type="GridContainer" parent="Center/Panel/Margin/VBox" unique_id=819477291]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="WarriorButton" type="Button" parent="Center/Panel/Margin/VBox/Choices" unique_id=1054655070]
+custom_minimum_size = Vector2(286, 86)
+layout_mode = 2
+text = "WARRIOR
+Sword / Charged Cleave / Whirlwind"
+
+[node name="RangerButton" type="Button" parent="Center/Panel/Margin/VBox/Choices" unique_id=1555098718]
+custom_minimum_size = Vector2(286, 86)
+layout_mode = 2
+text = "RANGER
+Quick Shot / Charged Shot / Multishot"
+
+[node name="MagisterButton" type="Button" parent="Center/Panel/Margin/VBox/Choices" unique_id=1549214936]
+custom_minimum_size = Vector2(286, 86)
+layout_mode = 2
+text = "MAGISTER
+Arcane Bolts / Arcane Beam / Fireball"
+
+[node name="HierophantButton" type="Button" parent="Center/Panel/Margin/VBox/Choices" unique_id=2092895081]
+custom_minimum_size = Vector2(286, 86)
+layout_mode = 2
+text = "HIEROPHANT
+Spirits / Radiance / Tendrils"
+
+[node name="BackButton" type="Button" parent="Center/Panel/Margin/VBox" unique_id=287851682]
+layout_mode = 2
+text = "Back to main menu"
