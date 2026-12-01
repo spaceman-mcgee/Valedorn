@@ -1,7 +1,7 @@
 
 extends CharacterBody2D
 
-const IMPACT_EFFECT = preload("res://tests/combat_lab/impact_effect.gd")
+const IMPACT_EFFECT = preload("res://combat/effects/impact_effect.gd")
 
 enum State {
 	IDLE,

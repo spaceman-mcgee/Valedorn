@@ -1,6 +1,6 @@
 
 extends Area2D
-const IMPACT_EFFECT = preload("res://tests/combat_lab/impact_effect.gd")
+const IMPACT_EFFECT = preload("res://combat/effects/impact_effect.gd")
 @export var max_health: int = 100
 
 var health: int

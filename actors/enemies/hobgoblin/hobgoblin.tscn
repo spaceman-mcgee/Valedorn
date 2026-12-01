@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://fxbqc3baa03c" path="res://actors/enemies/hobgoblin/hobgoblin.gd" id="1"]
 [ext_resource type="Script" uid="uid://d1af81ctfws4p" path="res://actors/enemies/enemy_visuals.gd" id="2"]
 [ext_resource type="Script" uid="uid://dmvqyb2adrot5" path="res://actors/enemies/enemy_hurtbox.gd" id="3"]
+[ext_resource type="Script" path="res://combat/effects/impact_effect.gd" id="4_impact"]
 [ext_resource type="Texture2D" uid="uid://c3er83p0x5204" path="res://assets/enemies/hobgoblin_idle_e.png" id="3_b7ccj"]
 [ext_resource type="Texture2D" uid="uid://tqlv0vde36rr" path="res://assets/enemies/hobgoblin_idle_w.png" id="4_g0xg4"]
 [ext_resource type="Texture2D" uid="uid://cp0lov5n8p4uw" path="res://assets/enemies/hobgoblin_walk_e.png" id="5_rvu7d"]
@@ -235,6 +236,7 @@ radius = 17.0
 
 [node name="Hobgoblin" type="CharacterBody2D" unique_id=875062462]
 script = ExtResource("1")
+impact_effect_script = ExtResource("4_impact")
 
 [node name="Visuals" type="Node2D" parent="." unique_id=1577667303]
 script = ExtResource("2")

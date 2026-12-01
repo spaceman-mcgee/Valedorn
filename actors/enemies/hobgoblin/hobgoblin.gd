@@ -135,10 +135,11 @@ func _perform_attack() -> void:
 
 
 func take_damage(amount: int) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or health <= 0 or amount <= 0:
 		return
 
-	health = maxi(0, health - amount)
+	var damage_dealt := mini(amount, health)
+	health -= damage_dealt
 	health_bar.value = health
 	flash_timer = 0.13
 
@@ -147,7 +148,7 @@ func take_damage(amount: int) -> void:
 		if away.length_squared() > 0.01:
 			knockback_velocity = away.normalized() * 165.0
 
-	_spawn_impact(amount)
+	_spawn_impact(damage_dealt)
 
 	if health <= 0:
 		_die()
