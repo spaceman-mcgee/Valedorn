@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://1p2qsxe6p0w"]
 
-[ext_resource type="Script" path="res://combat_lab/training_dummy.gd" id="1_nuico"]
+[ext_resource type="Script" path="res://actors/enemies/thornling/training_dummy.gd" id="1_nuico"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i66qe"]
 size = Vector2(28, 36)

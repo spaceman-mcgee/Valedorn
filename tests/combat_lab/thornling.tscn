@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ddt28h13wa3hi"]
 
-[ext_resource type="Script" uid="uid://r6lawbn4u7wg" path="res://combat_lab/thornling.gd" id="1_s5c77"]
-[ext_resource type="Script" uid="uid://47qwtl1yrgt6" path="res://combat_lab/thornling_hurtbox.gd" id="2_s5c77"]
+[ext_resource type="Script" uid="uid://r6lawbn4u7wg" path="res://actors/enemies/thornling/thornling.gd" id="1_s5c77"]
+[ext_resource type="Script" uid="uid://47qwtl1yrgt6" path="res://actors/enemies/thornling/thornling_hurtbox.gd" id="2_s5c77"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_i66qe"]
 
