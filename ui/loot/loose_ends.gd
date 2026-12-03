@@ -11,4 +11,4 @@ func _ready() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")
+		GameState.travel_to(GameState.SETTLEMENT if GameState.has_character() else GameState.ARENA, "loom")

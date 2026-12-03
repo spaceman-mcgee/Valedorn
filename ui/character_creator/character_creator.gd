@@ -33,7 +33,7 @@ func _on_class_changed(index: int) -> void:
 	class_description.text = GameState.CLASS_DESCRIPTIONS.get(selected_class, "")
 
 func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
+	GameState.travel_to(GameState.MENU)
 
 func _on_begin_pressed() -> void:
 	var player_name := name_input.text.strip_edges()
@@ -42,7 +42,7 @@ func _on_begin_pressed() -> void:
 		return
 
 	error_label.text = ""
-	GameState.start_new_game({
+	var result := GameState.create_character({
 		"name": player_name,
 		"class_id": class_select.get_item_text(class_select.selected),
 		"ancestry": ancestry_select.get_item_text(ancestry_select.selected),
@@ -50,4 +50,7 @@ func _on_begin_pressed() -> void:
 		"hair_color": hair_color_select.get_item_text(hair_color_select.selected),
 		"skin_palette": skin_palette_select.get_item_text(skin_palette_select.selected)
 	})
-	get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")
+	if result != OK:
+		error_label.text = "Could not create a save slot."
+		return
+	GameState.travel_to(GameState.ARENA)

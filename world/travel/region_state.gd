@@ -41,3 +41,14 @@ func advance_day(profile: ValRegionalProfile) -> void:
 		for id in unclaimed_loot.keys():
 			if not unclaimed_loot[id].persistent:
 				unclaimed_loot.erase(id)
+
+func snapshot() -> Dictionary:
+	return {"seed": seed_value, "day": day, "discoveries": discoveries,
+		"consumed": consumed, "unclaimed_loot": unclaimed_loot}.duplicate(true)
+
+func restore(data: Dictionary, profile: ValRegionalProfile) -> void:
+	seed_value = data.get("seed", profile.default_seed)
+	day = data.get("day", 0)
+	discoveries = data.get("discoveries", {}).duplicate(true)
+	consumed = data.get("consumed", {}).duplicate(true)
+	unclaimed_loot = data.get("unclaimed_loot", {}).duplicate(true)

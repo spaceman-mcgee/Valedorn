@@ -43,14 +43,21 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_key_input(false)
 		return
-	state.load_region(profile)
+	if GameState.active_slot > 0:
+		state.restore(GameState.regions.get(String(profile.region_id), {}), profile)
+		while state.day < GameState.world_day:
+			state.advance_day(profile)
+		GameState.regions[String(profile.region_id)] = state.snapshot()
+	else:
+		state.load_region(profile)
 	world_loot.valid_position = _loot_position_valid
 	add_child(world_loot)
 	_build_geography()
 	entry = PLAYER.instantiate() as ValClassEntry
-	entry.position = cell_center(gates[0])
+	entry.position = cell_center(gates[1 if GameState.location.get("spawn") == "B" else 0])
 	entry.player_changed.connect($HUD.bind_player)
 	add_child(entry)
+	GameState.accomplish("discover", String(profile.region_id), 21)
 	notice.text = profile.region_name + "   •   E: interact   •   Esc: arena"
 	_refresh_debug()
 
@@ -199,6 +206,8 @@ func _configure_actor(node: Node2D, record: Dictionary) -> void:
 		node.set("max_health", int(node.get("max_health")) + bonus * profile.health_per_difficulty)
 	if "attack_damage" in node:
 		node.set("attack_damage", int(node.get("attack_damage")) + bonus * profile.damage_per_difficulty)
+	if "reward_level" in node:
+		node.set("reward_level", record.difficulty)
 	if "respawn_for_testing" in node:
 		node.set("respawn_for_testing", false)
 	if node.has_signal("defeated"):
@@ -219,6 +228,10 @@ func _record_consumption(record: Dictionary) -> void:
 	_save_state()
 
 func _save_state() -> void:
+	if GameState.active_slot > 0:
+		GameState.regions[String(profile.region_id)] = state.snapshot()
+		GameState.world_day = state.day
+		return
 	var result := state.save_region(profile)
 	if result != OK:
 		push_warning("Travel region state could not be saved: " + error_string(result))
@@ -265,7 +278,10 @@ func _interact() -> void:
 		return
 	for index in gates.size():
 		if origin.distance_to(to_global(cell_center(gates[index]))) <= 48.0:
-			get_tree().change_scene_to_file(gate_a_destination if index == 0 else gate_b_destination)
+			if GameState.active_slot > 0:
+				GameState.travel_to(GameState.SETTLEMENT, "road") if index == 0 else GameState.travel_to(GameState.GREENFOLD, "forest_gate", true)
+			else:
+				GameState.travel_to(gate_a_destination if index == 0 else gate_b_destination)
 			return
 	notice.text = "Move closer to a chest, resource, landmark, or road gate."
 
@@ -351,7 +367,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			get_tree().change_scene_to_file(GATE)
+			GameState.travel_to(GATE)
 		KEY_E:
 			_interact()
 	if OS.is_debug_build() and enable_debug_tools:

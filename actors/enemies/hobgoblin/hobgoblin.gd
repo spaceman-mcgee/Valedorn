@@ -12,6 +12,7 @@ enum State { IDLE, CHASE, WINDUP, RECOVERY, STAGGER, DEAD }
 @export var attack_range: float = 46.0
 @export var attack_damage: int = 14
 @export var xp_reward: int = 14
+@export var reward_level := 1
 @export var respawn_for_testing: bool = true
 @export var respawn_delay: float = 3.0
 @export var impact_effect_script: Script
@@ -174,12 +175,12 @@ func _spawn_impact(amount: int) -> void:
 
 func _die() -> void:
 	defeated.emit()
-	# If the player has the Progression node from our earlier milestone,
-	# award XP; otherwise the enemy works without any progression system.
-	if is_instance_valid(target):
-		var progression := target.get_node_or_null("Progression")
-		if progression != null and progression.has_method("gain_xp"):
-			progression.call("gain_xp", xp_reward)
+	var recipient := target if is_instance_valid(target) else get_tree().get_first_node_in_group("player")
+	if recipient != null:
+		var progression := recipient.get_node_or_null("Progression") as ValProgression
+		if progression != null:
+			progression.gain_xp(xp_reward, reward_level)
+	GameState.game_event.emit("enemy", {"id": "hobgoblin"})
 
 	if not respawn_for_testing:
 		queue_free()

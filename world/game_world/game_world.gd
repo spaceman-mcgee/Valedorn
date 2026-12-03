@@ -26,14 +26,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_F6:
-			get_tree().change_scene_to_file("res://world/dungeons/dungeon.tscn")
+			GameState.travel_to("res://world/dungeons/dungeon.tscn")
 		KEY_F7:
-			get_tree().change_scene_to_file("res://world/dungeons/greenfold/greenfold.tscn")
+			GameState.travel_to(GameState.GREENFOLD)
 		KEY_F8:
-			get_tree().change_scene_to_file("res://world/travel/greenmere/greenmere_road.tscn")
+			GameState.travel_to(GameState.TRAVEL, "A")
 
 		KEY_F10:
-			get_tree().change_scene_to_file("res://ui/loot/loose_ends.tscn")
+			GameState.travel_to("res://ui/loot/loose_ends.tscn")
 		KEY_E:
 			var player := get_tree().get_first_node_in_group("player") as Node2D
 			if not chest_opened and player != null and player.global_position.distance_to($LootChest.global_position) < 55:

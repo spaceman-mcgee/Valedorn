@@ -36,8 +36,8 @@ func run() -> void:
 			fail("Current camera did not follow the spawned player")
 			return
 		entry.call("spawn_class", classes[(index + 1) % classes.size()])
-		if get_nodes_in_group("player").size() != 1 or current_scene.get_node("HUD/HUDRoot/ExperienceBar").value != 0:
-			fail("HUD or player count did not reset on class swap")
+		if get_nodes_in_group("player").size() != 1 or current_scene.get_node("HUD/HUDRoot/ExperienceBar").value != 14:
+			fail("HUD or player count did not retain XP on class swap")
 			return
 		print("PASS ", classes[index])
 	quit()

@@ -30,6 +30,10 @@ var checkpoint_chest: Node2D
 func _ready() -> void:
 	add_child(world_loot)
 	world_loot.valid_position = _loot_position_valid
+	if GameState.active_slot > 0:
+		run_seed = GameState.world_seed
+		if not GameState.suppress_saved_checkpoint:
+			start_layer = GameState.checkpoints.get("greenfold", start_layer)
 	checkpoint_layer = start_layer
 	_load_layer(start_layer)
 
@@ -39,6 +43,7 @@ func _load_layer(next_layer: int) -> void:
 	layer = clampi(next_layer, 1, ValGreenfoldRules.MAX_LAYER)
 	if ValGreenfoldRules.is_checkpoint(layer):
 		checkpoint_layer = layer
+		GameState.checkpoints["greenfold"] = layer
 	completed = false
 	for container in [rooms, enemies]:
 		for child in container.get_children():
@@ -60,6 +65,7 @@ func _load_layer(next_layer: int) -> void:
 			var enemy := ENEMY.instantiate()
 			enemy.position = room.get_node("EncounterSpawn").global_position
 			ValGreenfoldRules.configure_enemy(enemy, layer)
+			enemy.reward_level = layer
 			enemy.defeated.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 			enemies.add_child(enemy)
 		if cell == layout.exit_cell:
@@ -70,6 +76,8 @@ func _load_layer(next_layer: int) -> void:
 		checkpoint_chest = SUPPLY_CHEST.instantiate()
 		checkpoint_chest.position = Vector2(248, 166)
 		checkpoint_room.add_child(checkpoint_chest)
+		if GameState.accomplish("checkpoint", "greenfold_%d" % layer, 35):
+			GameState.autosave()
 	_refresh_status()
 
 func _place_player(spawn: Vector2) -> void:
@@ -132,7 +140,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")
+			GameState.travel_to(GameState.TRAVEL, "B") if GameState.location.get("spawn") == "forest_gate" else GameState.travel_to(GameState.ARENA)
 		KEY_R:
 			_load_layer(checkpoint_layer)
 		KEY_E:
@@ -146,6 +154,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				return
 			if layer == ValGreenfoldRules.MAX_LAYER:
 				completed = true
+				GameState.accomplish("milestone", "greenfold_clear", 343)
 				_refresh_status()
 			else:
 				_load_layer(layer + 1)
