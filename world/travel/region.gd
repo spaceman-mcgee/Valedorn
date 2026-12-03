@@ -1,0 +1,362 @@
+extends Node2D
+
+const CELL := 32
+const PLAYER = preload("res://world/class_entry/class_entry.tscn")
+const GATE := "res://world/game_world/game_world.tscn"
+
+@export var profile: ValRegionalProfile
+## At the profile bounds origin: . wilderness, + roadside, # road, X blocked roadside,
+## A/B road gates. Child nodes under Authored are permanent scene content.
+@export_multiline var authored_mask: String
+@export_file("*.tscn") var gate_a_destination: String = GATE
+@export_file("*.tscn") var gate_b_destination: String = GATE
+@export var enable_debug_tools := false
+
+var state := ValTravelState.new()
+var generator := ValTravelGenerator.new()
+var road: Array[Vector2i] = []
+var verge := {}
+var authored_blocks := {}
+var gates: Array[Vector2i] = []
+var permanent: Array[Dictionary] = []
+var population: Array[Dictionary] = []
+var interactables := {}
+var actors := {}
+var entry: ValClassEntry
+var overlay := 0
+var debug_open := false
+var atlas_layer: TileMapLayer
+var scan_timer := 0.0
+
+@onready var features: Node2D = $Features
+@onready var collision: StaticBody2D = $TerrainCollision
+@onready var notice: Label = $HUD/Notice
+@onready var debug: Label = $HUD/Debug
+
+func _ready() -> void:
+	_read_mask()
+	if profile == null or gates.size() != 2 or not _road_connects_gates():
+		push_error("Travel region needs a profile and a connected authored road between gates A and B.")
+		set_process(false)
+		set_process_unhandled_key_input(false)
+		return
+	state.load_region(profile)
+	_build_geography()
+	entry = PLAYER.instantiate() as ValClassEntry
+	entry.position = cell_center(gates[0])
+	entry.player_changed.connect($HUD.bind_player)
+	add_child(entry)
+	notice.text = profile.region_name + "   •   E: interact   •   Esc: arena"
+	_refresh_debug()
+
+func _read_mask() -> void:
+	if profile == null:
+		return
+	var rows := authored_mask.strip_edges().split("\n")
+	var east_gate: Vector2i
+	var west_gate: Vector2i
+	var has_east := false
+	var has_west := false
+	for y in rows.size():
+		for x in rows[y].length():
+			var cell := profile.bounds.position + Vector2i(x, y)
+			if not profile.bounds.has_point(cell):
+				continue
+			match rows[y][x]:
+				"#", "A", "B":
+					road.append(cell)
+					if rows[y][x] == "A":
+						west_gate = cell
+						has_west = true
+					elif rows[y][x] == "B":
+						east_gate = cell
+						has_east = true
+				"+", "X":
+					verge[cell] = true
+					if rows[y][x] == "X":
+						authored_blocks[cell] = true
+	if has_west and has_east:
+		gates.assign([west_gate, east_gate])
+
+func _road_connects_gates() -> bool:
+	var reached: Array[Vector2i] = [gates[0]]
+	var index := 0
+	while index < reached.size():
+		var cell := reached[index]
+		index += 1
+		for direction in ValTravelGenerator.CARDINAL:
+			var next: Vector2i = cell + direction
+			if road.has(next) and not reached.has(next):
+				reached.append(next)
+	return reached.has(gates[1])
+
+func _build_geography() -> void:
+	var protected := verge.duplicate()
+	for cell in road:
+		protected[cell] = true
+	generator.build(profile, state.seed_value, road, protected, authored_blocks)
+	if profile.tile_set != null:
+		if atlas_layer == null:
+			atlas_layer = TileMapLayer.new()
+			atlas_layer.show_behind_parent = true
+			add_child(atlas_layer)
+		atlas_layer.tile_set = profile.tile_set
+		atlas_layer.clear()
+		for cell in generator.terrain:
+			var terrain_type: ValTravelTerrain = generator.terrain[cell]
+			if terrain_type.atlas_source_id >= 0:
+				atlas_layer.set_cell(cell, terrain_type.atlas_source_id, terrain_type.atlas_coords)
+	for child in collision.get_children():
+		collision.remove_child(child)
+		child.queue_free()
+	for cell in generator.blocks:
+		_add_collision(cell_center(cell), Vector2(CELL, CELL))
+	var bounds := Rect2(Vector2(profile.bounds.position * CELL), Vector2(profile.bounds.size * CELL))
+	var edge := float(CELL)
+	_add_collision(Vector2(bounds.get_center().x, bounds.position.y - edge / 2), Vector2(bounds.size.x, edge))
+	_add_collision(Vector2(bounds.get_center().x, bounds.end.y + edge / 2), Vector2(bounds.size.x, edge))
+	_add_collision(Vector2(bounds.position.x - edge / 2, bounds.get_center().y), Vector2(edge, bounds.size.y))
+	_add_collision(Vector2(bounds.end.x + edge / 2, bounds.get_center().y), Vector2(edge, bounds.size.y))
+	permanent = generator.placements(profile, state.seed_value, 0, true, [])
+	_build_population()
+	queue_redraw()
+
+func _add_collision(center: Vector2, dimensions: Vector2) -> void:
+	var shape := RectangleShape2D.new()
+	shape.size = dimensions
+	var collider := CollisionShape2D.new()
+	collider.position = center
+	collider.shape = shape
+	collision.add_child(collider)
+
+func _build_population(force_rare := false) -> void:
+	for child in features.get_children():
+		features.remove_child(child)
+		child.queue_free()
+	actors.clear()
+	interactables.clear()
+	population = permanent + generator.placements(profile, state.seed_value, state.epoch(profile),
+		false, permanent, force_rare)
+	for record in population:
+		var rule: ValTravelSpawnRule = record.rule
+		if (state.discoveries if rule.persistent else state.consumed).has(record.id):
+			if rule.kind != ValTravelSpawnRule.Kind.STRUCTURE and rule.kind != ValTravelSpawnRule.Kind.SECRET:
+				continue
+		_spawn(record)
+	scan_timer = 0.0
+	_refresh_debug()
+
+func _spawn(record: Dictionary) -> void:
+	var rule: ValTravelSpawnRule = record.rule
+	var node: Node2D
+	if rule.scene != null:
+		var instance := rule.scene.instantiate()
+		node = instance as Node2D
+		if node == null:
+			instance.free()
+			push_warning("Travel feature scene needs a Node2D root: " + String(rule.id))
+			return
+	elif rule.is_actor():
+		push_warning("Travel actor needs a scene: " + String(rule.id))
+		return
+	else:
+		var sprite := Sprite2D.new()
+		sprite.texture = rule.texture
+		if rule.texture != null:
+			sprite.scale = Vector2.ONE * minf(1.0, 28.0 / maxf(rule.texture.get_width(), rule.texture.get_height()))
+		node = sprite
+	node.position = cell_center(record.cell)
+	if rule.is_actor():
+		_configure_actor(node, record)
+	else:
+		_disable_scenery_collision(node)
+	features.add_child(node)
+	if rule.is_actor():
+		node.set_physics_process(false)
+	elif rule.kind != ValTravelSpawnRule.Kind.VEGETATION:
+		interactables[node] = record
+
+## Passability is owned by terrain. A placed landmark may have interaction Areas,
+## while its physics bodies must leave prevalidated routes open.
+func _disable_scenery_collision(node: Node) -> void:
+	if node is PhysicsBody2D:
+		node.collision_layer = 0
+		node.collision_mask = 0
+	for child in node.get_children():
+		_disable_scenery_collision(child)
+
+func _configure_actor(node: Node2D, record: Dictionary) -> void:
+	var bonus := maxi(0, int(record.difficulty) - 1)
+	if "max_health" in node:
+		node.set("max_health", int(node.get("max_health")) + bonus * profile.health_per_difficulty)
+	if "attack_damage" in node:
+		node.set("attack_damage", int(node.get("attack_damage")) + bonus * profile.damage_per_difficulty)
+	if "respawn_for_testing" in node:
+		node.set("respawn_for_testing", false)
+	if node.has_signal("defeated"):
+		node.connect("defeated", _actor_defeated.bind(node, record), CONNECT_ONE_SHOT)
+	actors[node] = record
+
+func _actor_defeated(node: Node2D, record: Dictionary) -> void:
+	actors.erase(node)
+	_record_consumption(record)
+	_refresh_debug()
+
+func _record_consumption(record: Dictionary) -> void:
+	var rule: ValTravelSpawnRule = record.rule
+	var journal := state.discoveries if rule.persistent else state.consumed
+	journal[record.id] = true
+	_save_state()
+
+func _save_state() -> void:
+	var result := state.save_region(profile)
+	if result != OK:
+		push_warning("Travel region state could not be saved: " + error_string(result))
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(entry) or not is_instance_valid(entry.active_player):
+		return
+	scan_timer -= delta
+	if scan_timer > 0.0:
+		return
+	scan_timer = 0.25
+	var player := entry.active_player.global_position
+	for node in actors.keys():
+		if not is_instance_valid(node):
+			actors.erase(node)
+			continue
+		var close: bool = node.global_position.distance_squared_to(player) <= profile.activation_radius ** 2
+		if node.is_physics_processing() != close:
+			node.set_physics_process(close)
+
+func _interact() -> void:
+	var origin := entry.active_player.global_position
+	var closest: Node2D
+	var distance := 48.0
+	for node: Node2D in interactables:
+		var current := origin.distance_to(node.global_position)
+		if current < distance:
+			distance = current
+			closest = node
+	if closest != null:
+		var record: Dictionary = interactables[closest]
+		var rule: ValTravelSpawnRule = record.rule
+		var journal := state.discoveries if rule.persistent else state.consumed
+		if journal.has(record.id):
+			notice.text = rule.title + " already discovered"
+			return
+		var reward := _loot(record)
+		_record_consumption(record)
+		notice.text = rule.title + (" discovered" if reward.is_empty() else "  •  Loot: " + reward)
+		if rule.kind not in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
+			interactables.erase(closest)
+			closest.queue_free()
+		_refresh_debug()
+		return
+	for index in gates.size():
+		if origin.distance_to(to_global(cell_center(gates[index]))) <= 48.0:
+			get_tree().change_scene_to_file(gate_a_destination if index == 0 else gate_b_destination)
+			return
+	notice.text = "Move closer to a chest, resource, landmark, or road gate."
+
+func _loot(record: Dictionary) -> String:
+	var rule: ValTravelSpawnRule = record.rule
+	if rule.loot == null:
+		return ""
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([state.seed_value, record.id])
+	return rule.loot.roll(random)
+
+func cell_center(cell: Vector2i) -> Vector2:
+	return Vector2(cell * CELL) + Vector2(16, 16)
+
+func _draw() -> void:
+	for cell in generator.terrain:
+		var type: ValTravelTerrain = generator.terrain[cell]
+		if type.texture != null and (atlas_layer == null or type.atlas_source_id < 0):
+			draw_texture_rect(type.texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
+	for cell in verge:
+		draw_texture_rect(profile.roadside_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
+	for cell in road:
+		draw_texture_rect(profile.road_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
+	match overlay:
+		1:
+			for cell in verge:
+				_draw_mask(cell, Color(0.2, 0.85, 0.5, 0.33))
+			for cell in road:
+				_draw_mask(cell, Color(1.0, 0.65, 0.2, 0.45))
+		2:
+			for cell in generator.distances:
+				var difficulty := profile.difficulty(generator.distances[cell])
+				_draw_mask(cell, Color.from_hsv(fposmod(0.59 + difficulty * 0.11, 1.0), 0.8, 0.95, 0.45))
+		3:
+			for cell in generator.sites:
+				draw_circle(cell_center(cell), 4, Color.YELLOW)
+
+func _draw_mask(cell: Vector2i, tint: Color) -> void:
+	draw_rect(Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), tint)
+
+func _refresh_debug() -> void:
+	if not debug_open:
+		return
+	var chests := 0
+	for record in interactables.values():
+		if record.rule.kind == ValTravelSpawnRule.Kind.CHEST:
+			chests += 1
+	debug.visible = true
+	debug.text = "Seed %d   Day %d   Enemies %d   Chests %d   Overlay %d\nF8 overlay · N new seed · T refresh · Y next day · U rare · L loot" % [
+		state.seed_value, state.day, actors.size(), chests, overlay]
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_ESCAPE:
+			get_tree().change_scene_to_file(GATE)
+		KEY_E:
+			_interact()
+	if OS.is_debug_build() and enable_debug_tools:
+		if event.keycode == KEY_F9:
+			debug_open = not debug_open
+			debug.visible = debug_open
+			if not debug_open:
+				overlay = 0
+				queue_redraw()
+			_refresh_debug()
+		elif debug_open:
+			_debug_input(event.keycode)
+
+func _debug_input(key: int) -> void:
+	match key:
+		KEY_F8:
+			overlay = (overlay + 1) % 4
+			queue_redraw()
+		KEY_N:
+			state.seed_value = randi()
+			state.day = 0
+			state.discoveries.clear()
+			state.consumed.clear()
+			entry.move_to_spawn(to_global(cell_center(gates[0])))
+			_build_geography()
+		KEY_T:
+			for day in profile.refresh_days:
+				state.advance_day(profile)
+			_build_population()
+		KEY_Y:
+			var previous := state.epoch(profile)
+			state.advance_day(profile)
+			if state.epoch(profile) != previous:
+				_build_population()
+		KEY_U:
+			_build_population(true)
+			notice.text = "Rare encounter forced at an eligible site, if available."
+		KEY_L:
+			var previews: PackedStringArray = []
+			for record in interactables.values():
+				var reward := _loot(record)
+				if not reward.is_empty() and not previews.has(reward):
+					previews.append(reward)
+			notice.text = "Generated loot: " + ", ".join(previews)
+	if key in [KEY_N, KEY_T, KEY_Y]:
+		_save_state()
+	_refresh_debug()

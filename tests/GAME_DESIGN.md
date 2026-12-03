@@ -99,3 +99,16 @@ Move toward scene composition, custom Resources for items and quests, and TileMa
 7. Add automated build/test checks when the systems grow.
 
 **First game-development principle:** polish the small explore/quest/fight/return cycle before expanding the world map.
+
+## Hybrid overworld
+
+Valedorn uses four kinds of places:
+
+- **Settlements** are authored cities, villages, and towns.
+- **Travel regions** connect destinations with authored roads. An authored roadside reserves space for trees, signs, NPCs, and quest landmarks. Walk past it into seeded wilderness in the same scene.
+- **Dungeons** are procedural exploration runs with their own progression. Greenfold retains 50 forest layers, checkpoints every five layers, and enemy scaling by depth.
+- **Points of interest** are authored structures or encounters. A regional profile can place them at eligible wilderness sites.
+
+A travel-region mask protects the road, its irregular verge, and marked entrances. Wilderness terrain and major discoveries repeat from the region seed. Population checks use sites on reachable ground and apply spacing and quantity limits. Example provisional chances include 4/7 herbs, 2/7 enemies, 1/7 treasure, 1/14 camps, 1/49 ruins, 1/147 rare encounters, and 1/343 Forgotten Chambers. Region profiles control how risk increases at greater walking distances from the road.
+
+The provisional population interval is seven in-game days. Permanent terrain and landmark discoveries survive refreshes. Unique rewards remain collected. Ordinary encounters and repeatable rewards use their current refresh period. The Greenmere Road scene provides temporary debug controls for time and regeneration while the world clock and inventory systems are pending. See [Hybrid travel region development](TRAVEL_REGIONS.md).

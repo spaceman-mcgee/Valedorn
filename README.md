@@ -42,3 +42,9 @@ godot --headless --script tests/smoke/launch.gd
 godot --headless --script tests/smoke/dungeon.gd
 godot --headless --script tests/smoke/greenfold.gd
 ```
+
+## Greenmere Road
+
+With a character in the arena, press **F8** to enter the hybrid travel region. Follow the authored road or explore the forest on either side. Press **E** at chests, harvest nodes, discoveries, and road gates. Press **F9** to open editor-only debug controls. See [playtesting and travel-region authoring](tests/TRAVEL_REGIONS.md).
+
+Run `godot --headless --script tests/smoke/travel.gd` after importing, using a fresh test user-data directory so the persistence checks start with an empty journal.

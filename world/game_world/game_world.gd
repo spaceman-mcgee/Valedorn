@@ -21,3 +21,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_tree().change_scene_to_file("res://world/dungeons/dungeon.tscn")
 		KEY_F7:
 			get_tree().change_scene_to_file("res://world/dungeons/greenfold/greenfold.tscn")
+		KEY_F8:
+			get_tree().change_scene_to_file("res://world/travel/greenmere/greenmere_road.tscn")

@@ -1,0 +1,237 @@
+[gd_resource type="Resource" script_class="ValRegionalProfile" format=3]
+
+[ext_resource type="Script" path="res://world/travel/regional_profile.gd" id="1"]
+[ext_resource type="Script" path="res://world/travel/spawn_rule.gd" id="2"]
+[ext_resource type="Script" path="res://world/travel/terrain_type.gd" id="3"]
+[ext_resource type="Script" path="res://world/travel/reward_pool.gd" id="4"]
+[ext_resource type="Texture2D" path="res://assets/props/rune.png" id="5"]
+[ext_resource type="PackedScene" path="res://world/travel/greenmere/chest.tscn" id="6"]
+[ext_resource type="Texture2D" path="res://assets/props/house_ochre.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/props/pine.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/props/rock.png" id="9"]
+[ext_resource type="PackedScene" path="res://actors/enemies/hobgoblin/hobgoblin.tscn" id="10"]
+[ext_resource type="Texture2D" path="res://assets/props/flowers.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/props/lantern.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/tiles/water.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/tiles/grass.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/tiles/forest_floor.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/tiles/forest_floor2.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/tiles/stone.png" id="17"]
+
+[sub_resource type="Resource" id="loot_ruin"]
+script = ExtResource("4")
+entries = PackedStringArray("Ancient Token")
+
+[sub_resource type="Resource" id="ruin"]
+script = ExtResource("2")
+id = &"ruin"
+title = "Hidden ruins"
+kind = 4
+persistent = true
+rare = true
+numerator = 1
+denominator = 49
+minimum = 1
+maximum = 1
+spacing = 4
+minimum_difficulty = 3
+texture = ExtResource("5")
+loot = SubResource("loot_ruin")
+
+[sub_resource type="Resource" id="loot_unique"]
+script = ExtResource("4")
+entries = PackedStringArray("Silver Relic")
+
+[sub_resource type="Resource" id="unique"]
+script = ExtResource("2")
+id = &"unique"
+title = "Lost cache"
+kind = 2
+persistent = true
+rare = false
+numerator = 1
+denominator = 49
+minimum = 1
+maximum = 1
+spacing = 3
+minimum_difficulty = 4
+scene = ExtResource("6")
+loot = SubResource("loot_unique")
+
+[sub_resource type="Resource" id="loot_chamber"]
+script = ExtResource("4")
+entries = PackedStringArray("Chamber Fragment")
+
+[sub_resource type="Resource" id="chamber"]
+script = ExtResource("2")
+id = &"chamber"
+title = "Forgotten Chamber"
+kind = 6
+persistent = true
+rare = true
+numerator = 1
+denominator = 343
+minimum = 0
+maximum = 1
+spacing = 4
+minimum_difficulty = 5
+texture = ExtResource("7")
+loot = SubResource("loot_chamber")
+
+[sub_resource type="Resource" id="pine"]
+script = ExtResource("2")
+id = &"pine"
+title = "Pine"
+kind = 0
+persistent = true
+rare = false
+numerator = 3
+denominator = 7
+minimum = 0
+maximum = 12
+spacing = 2
+minimum_difficulty = 1
+texture = ExtResource("8")
+
+[sub_resource type="Resource" id="rock"]
+script = ExtResource("2")
+id = &"rock"
+title = "Rock formation"
+kind = 0
+persistent = true
+rare = false
+numerator = 1
+denominator = 7
+minimum = 0
+maximum = 8
+spacing = 2
+minimum_difficulty = 1
+texture = ExtResource("9")
+
+[sub_resource type="Resource" id="rare"]
+script = ExtResource("2")
+id = &"rare"
+title = "Rare Hobgoblin"
+kind = 5
+persistent = false
+rare = true
+numerator = 1
+denominator = 147
+minimum = 0
+maximum = 1
+spacing = 3
+minimum_difficulty = 4
+scene = ExtResource("10")
+
+[sub_resource type="Resource" id="enemy"]
+script = ExtResource("2")
+id = &"enemy"
+title = "Hobgoblin"
+kind = 1
+persistent = false
+rare = false
+numerator = 2
+denominator = 7
+minimum = 3
+maximum = 9
+spacing = 3
+minimum_difficulty = 2
+scene = ExtResource("10")
+
+[sub_resource type="Resource" id="loot_herbs"]
+script = ExtResource("4")
+entries = PackedStringArray("Greenleaf", "Greenleaf", "Bitterroot")
+
+[sub_resource type="Resource" id="herbs"]
+script = ExtResource("2")
+id = &"herbs"
+title = "Wild herbs"
+kind = 3
+persistent = false
+rare = false
+numerator = 4
+denominator = 7
+minimum = 3
+maximum = 10
+spacing = 2
+minimum_difficulty = 1
+texture = ExtResource("11")
+loot = SubResource("loot_herbs")
+
+[sub_resource type="Resource" id="loot_chest"]
+script = ExtResource("4")
+entries = PackedStringArray("5 Gold", "Healing Tonic", "Travel Ration")
+
+[sub_resource type="Resource" id="chest"]
+script = ExtResource("2")
+id = &"chest"
+title = "Supply chest"
+kind = 2
+persistent = false
+rare = false
+numerator = 1
+denominator = 7
+minimum = 2
+maximum = 5
+spacing = 2
+minimum_difficulty = 2
+scene = ExtResource("6")
+loot = SubResource("loot_chest")
+
+[sub_resource type="Resource" id="loot_camp"]
+script = ExtResource("4")
+entries = PackedStringArray("Camp Supplies")
+
+[sub_resource type="Resource" id="camp"]
+script = ExtResource("2")
+id = &"camp"
+title = "Abandoned campsite"
+kind = 4
+persistent = false
+rare = false
+numerator = 1
+denominator = 14
+minimum = 0
+maximum = 2
+spacing = 3
+minimum_difficulty = 2
+texture = ExtResource("12")
+loot = SubResource("loot_camp")
+
+[sub_resource type="Resource" id="terrain_water"]
+script = ExtResource("3")
+texture = ExtResource("13")
+weight = 32.0
+blocked = true
+
+[sub_resource type="Resource" id="terrain_grass"]
+script = ExtResource("3")
+texture = ExtResource("14")
+weight = 20.0
+blocked = false
+
+[sub_resource type="Resource" id="terrain_forest_floor"]
+script = ExtResource("3")
+texture = ExtResource("15")
+weight = 20.0
+blocked = false
+
+[sub_resource type="Resource" id="terrain_forest_floor2"]
+script = ExtResource("3")
+texture = ExtResource("16")
+weight = 9.0
+blocked = false
+
+[sub_resource type="Resource" id="terrain_stone"]
+script = ExtResource("3")
+texture = ExtResource("17")
+weight = 19.0
+blocked = true
+
+[resource]
+script = ExtResource("1")
+region_id = &"greenmere_road"
+region_name = "Greenmere road"
+edge_terrain = SubResource("terrain_grass")
+terrain = Array[ExtResource("3")]([SubResource("terrain_water"), SubResource("terrain_grass"), SubResource("terrain_forest_floor"), SubResource("terrain_forest_floor2"), SubResource("terrain_stone")])
+spawn_rules = Array[ExtResource("2")]([SubResource("ruin"), SubResource("unique"), SubResource("chamber"), SubResource("pine"), SubResource("rock"), SubResource("rare"), SubResource("enemy"), SubResource("herbs"), SubResource("chest"), SubResource("camp")])
