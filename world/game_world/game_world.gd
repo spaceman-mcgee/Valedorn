@@ -14,5 +14,10 @@ func _ready() -> void:
 	add_child(entry)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F6:
-		get_tree().change_scene_to_file("res://world/dungeons/dungeon.tscn")
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_F6:
+			get_tree().change_scene_to_file("res://world/dungeons/dungeon.tscn")
+		KEY_F7:
+			get_tree().change_scene_to_file("res://world/dungeons/greenfold/greenfold.tscn")

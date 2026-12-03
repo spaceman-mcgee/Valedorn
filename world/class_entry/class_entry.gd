@@ -71,6 +71,17 @@ func spawn_class(requested: String) -> void:
 		camera.make_current()
 	player_changed.emit(new_player)
 
+## Move the existing actor and update both player implementations' respawn anchors.
+func move_to_spawn(spawn: Vector2) -> void:
+	global_position = spawn
+	if is_instance_valid(active_player):
+		active_player.position = Vector2.ZERO
+		if "spawn_position" in active_player:
+			active_player.set("spawn_position", spawn)
+		var camera := active_player.get_node_or_null("Camera2D") as Camera2D
+		if camera != null:
+			camera.reset_smoothing()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not enable_debug_switching or not event is InputEventKey:
 		return

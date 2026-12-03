@@ -23,3 +23,22 @@ Open `tests/class_lab/ui/class_select.tscn` for the class lab, `tests/combat_lab
 The seeded dungeon uses five connected rooms and four guards. The charm adds two damage to attacks per hit. **Continue** restores the saved character profile, completed objective, and equipment in the combat arena. The dungeon starts a fresh encounter on each visit.
 
 Run the launch smoke test with `godot --headless --script tests/smoke/launch.gd` after importing the project.
+
+## Greenfold procedural forest
+
+1. Import the project in Godot 4.7 and press **F5**. Start a character of any class.
+2. In the combat arena, press **F7** to enter Greenfold. Use the existing controls to cross the openings between clearings and defeat the guardians.
+3. Find the gold **↓** marker and press **E** next to it after clearing the layer. The last marker completes the run on layer 50.
+4. The entry clearing on layers **5, 10, …, 50** contains a green **◆** checkpoint. **R** rebuilds the current checkpoint layer, with fresh encounters and the same layout. Before layer 5, the run starts over at its entry layer. Your player instance, current stats, and XP carry between layers and checkpoint restarts. Checkpoints are scoped to the current run. **Esc** returns to the main menu and ends the run.
+
+For a quick test, open `world/dungeons/greenfold/greenfold.tscn`, select its root, set **Run Seed** and **Start Layer** in the Inspector, then press **F6** (Run Current Scene). Try layer 4 to cross a checkpoint or layer 49 to test the ending. Direct launches without a character use Warrior. Use the same seed and layer to replay a layout. The seed applies to the layout and ground tile variation.
+
+The reusable `ValBranchingLayout` generates connected grid cells and selects a far exit by breadth-first search. Neighboring cells use matching openings in the shared `ValDungeonRoom`; floor textures and wall colors can be supplied by another region. Greenfold owns forest decorations, progression, and enemy tuning. Only the active layer's rooms and guardians are instantiated. Later layers have up to eight clearings and use the existing Hobgoblin scene with higher health, damage, movement speed, and XP rewards.
+
+After a clean import, run the headless checks:
+
+```sh
+godot --headless --script tests/smoke/launch.gd
+godot --headless --script tests/smoke/dungeon.gd
+godot --headless --script tests/smoke/greenfold.gd
+```

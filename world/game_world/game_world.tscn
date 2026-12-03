@@ -26,7 +26,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 470.0
 offset_bottom = 40.0
-text = "Valedorn combat arena   •   F6 Dungeon"
+text = "Valedorn combat arena   •   F6 Dungeon   •   F7 Greenfold"
 
 [node name="HUD" parent="." unique_id=616328297 instance=ExtResource("4_upu1s")]
 
