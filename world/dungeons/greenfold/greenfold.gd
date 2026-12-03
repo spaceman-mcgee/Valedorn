@@ -1,6 +1,7 @@
 extends Node2D
 
 const ROOM = preload("res://world/dungeons/dungeon_room.tscn")
+const SUPPLY_CHEST = preload("res://world/travel/greenmere/chest.tscn")
 const ENEMY = preload("res://actors/enemies/hobgoblin/hobgoblin.tscn")
 const PLAYER = preload("res://world/class_entry/class_entry.tscn")
 const FLOOR_TEXTURES: Array[Texture2D] = [
@@ -13,22 +14,28 @@ const EXIT_RANGE := 46.0
 @export var run_seed: int = 42017
 @export_range(1, 50) var start_layer: int = 1
 
+var world_loot := ValWorldLoot.new()
 var layer: int
 var checkpoint_layer: int
 var remaining_enemies: int
 var completed := false
 var entry: ValClassEntry
 var trail_exit: Label
+var checkpoint_chest: Node2D
 
 @onready var rooms: Node2D = $Rooms
 @onready var enemies: Node2D = $Actors/Enemies
 @onready var status: Label = $HUD/Status
 
 func _ready() -> void:
+	add_child(world_loot)
+	world_loot.valid_position = _loot_position_valid
 	checkpoint_layer = start_layer
 	_load_layer(start_layer)
 
 func _load_layer(next_layer: int) -> void:
+	world_loot.clear_drops()
+	checkpoint_chest = null
 	layer = clampi(next_layer, 1, ValGreenfoldRules.MAX_LAYER)
 	if ValGreenfoldRules.is_checkpoint(layer):
 		checkpoint_layer = layer
@@ -53,12 +60,16 @@ func _load_layer(next_layer: int) -> void:
 			var enemy := ENEMY.instantiate()
 			enemy.position = room.get_node("EncounterSpawn").global_position
 			ValGreenfoldRules.configure_enemy(enemy, layer)
-			enemy.defeated.connect(_on_enemy_defeated, CONNECT_ONE_SHOT)
+			enemy.defeated.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 			enemies.add_child(enemy)
 		if cell == layout.exit_cell:
 			trail_exit = _add_marker(room, "↓", Color("#ffd889"))
 	if ValGreenfoldRules.is_checkpoint(layer):
-		_add_marker(rooms.get_child(0), "◆", Color("#93ffbd"))
+		var checkpoint_room := rooms.get_child(0)
+		_add_marker(checkpoint_room, "◆", Color("#93ffbd"))
+		checkpoint_chest = SUPPLY_CHEST.instantiate()
+		checkpoint_chest.position = Vector2(248, 166)
+		checkpoint_room.add_child(checkpoint_chest)
 	_refresh_status()
 
 func _place_player(spawn: Vector2) -> void:
@@ -90,7 +101,18 @@ func _add_marker(room: Node2D, glyph: String, tint: Color) -> Label:
 	room.add_child(marker)
 	return marker
 
-func _on_enemy_defeated() -> void:
+func _loot_position_valid(point: Vector2) -> bool:
+	for room in rooms.get_children():
+		var local: Vector2 = room.to_local(point)
+		if Rect2(Vector2(8, 8), Vector2(ValDungeonRoom.SIZE) - Vector2(16, 16)).has_point(local):
+			return true
+	return false
+
+func _on_enemy_defeated(enemy: Node2D) -> void:
+	var table: ValLootTable = enemy.loot_table if enemy.loot_table != null else ValWorldLoot.ENEMY_TABLE
+	world_loot.rewards(table, enemy.global_position, "Greenfold", layer, "greenfold/guardian", randi())
+	if enemy.bonus_loot_table != null:
+		world_loot.rewards(enemy.bonus_loot_table, enemy.global_position, "Greenfold", layer, "greenfold/bonus", randi())
 	remaining_enemies -= 1
 	_refresh_status()
 
@@ -103,17 +125,22 @@ func _refresh_status() -> void:
 		objective = "Greenfold cleared"
 	elif remaining_enemies == 0:
 		objective = "Press E at ↓ to %s" % ("finish" if layer == ValGreenfoldRules.MAX_LAYER else "descend")
-	status.text = title + "\n" + objective + "   •   R: restart checkpoint   •   Esc: menu"
+	status.text = title + "\n" + objective + "   •   R: restart checkpoint   •   Esc: arena"
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
+			get_tree().change_scene_to_file("res://world/game_world/game_world.tscn")
 		KEY_R:
 			_load_layer(checkpoint_layer)
 		KEY_E:
+			if is_instance_valid(checkpoint_chest) and checkpoint_chest.visible and entry.active_player.global_position.distance_to(checkpoint_chest.global_position) <= EXIT_RANGE:
+				world_loot.rewards(ValWorldLoot.CHEST_TABLE, checkpoint_chest.global_position, "Greenfold", layer,
+					"greenfold/checkpoint", randi())
+				checkpoint_chest.hide()
+				return
 			var exit_position := trail_exit.global_position + trail_exit.size / 2.0
 			if completed or remaining_enemies > 0 or entry.active_player.global_position.distance_to(exit_position) > EXIT_RANGE:
 				return

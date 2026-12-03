@@ -23,6 +23,9 @@ var population: Array[Dictionary] = []
 var interactables := {}
 var actors := {}
 var entry: ValClassEntry
+const HARVEST_TABLE: ValLootTable = preload("res://data/loot/woodland_harvest.tres")
+const QUEST_TABLE: ValLootTable = preload("res://data/loot/woodland_quest.tres")
+var world_loot := ValWorldLoot.new()
 var overlay := 0
 var debug_open := false
 var atlas_layer: TileMapLayer
@@ -41,6 +44,8 @@ func _ready() -> void:
 		set_process_unhandled_key_input(false)
 		return
 	state.load_region(profile)
+	world_loot.valid_position = _loot_position_valid
+	add_child(world_loot)
 	_build_geography()
 	entry = PLAYER.instantiate() as ValClassEntry
 	entry.position = cell_center(gates[0])
@@ -130,6 +135,9 @@ func _add_collision(center: Vector2, dimensions: Vector2) -> void:
 	collision.add_child(collider)
 
 func _build_population(force_rare := false) -> void:
+	world_loot.clear_drops()
+	for pending in state.unclaimed_loot.values():
+		world_loot.scatter(pending.items, pending.position, pending.radius, pending.manual)
 	for child in features.get_children():
 		features.remove_child(child)
 		child.queue_free()
@@ -199,6 +207,8 @@ func _configure_actor(node: Node2D, record: Dictionary) -> void:
 
 func _actor_defeated(node: Node2D, record: Dictionary) -> void:
 	actors.erase(node)
+	_drop_reward(record, node.global_position, node.get("loot_table") if "loot_table" in node else null,
+		node.get("bonus_loot_table") if "bonus_loot_table" in node else null)
 	_record_consumption(record)
 	_refresh_debug()
 
@@ -245,9 +255,9 @@ func _interact() -> void:
 		if journal.has(record.id):
 			notice.text = rule.title + " already discovered"
 			return
-		var reward := _loot(record)
+		_drop_reward(record, closest.global_position)
 		_record_consumption(record)
-		notice.text = rule.title + (" discovered" if reward.is_empty() else "  •  Loot: " + reward)
+		notice.text = rule.title + "   •   Walk over loot or press G for manual pickup"
 		if rule.kind not in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
 			interactables.erase(closest)
 			closest.queue_free()
@@ -259,13 +269,42 @@ func _interact() -> void:
 			return
 	notice.text = "Move closer to a chest, resource, landmark, or road gate."
 
-func _loot(record: Dictionary) -> String:
+func _table(record: Dictionary) -> ValLootTable:
 	var rule: ValTravelSpawnRule = record.rule
-	if rule.loot == null:
-		return ""
-	var random := RandomNumberGenerator.new()
-	random.seed = hash([state.seed_value, record.id])
-	return rule.loot.roll(random)
+	if rule.loot_table != null:
+		return rule.loot_table
+	if rule.is_actor():
+		return ValWorldLoot.ENEMY_TABLE
+	if rule.kind == ValTravelSpawnRule.Kind.HARVEST:
+		return HARVEST_TABLE
+	if rule.kind in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
+		return QUEST_TABLE
+	return ValWorldLoot.CHEST_TABLE
+
+func _drop_reward(record: Dictionary, origin: Vector2, override: ValLootTable = null,
+		actor_bonus: ValLootTable = null) -> void:
+	var table := override if override != null else _table(record)
+	var rule: ValTravelSpawnRule = record.rule
+	var tables: Array[ValLootTable] = [table]
+	if rule.bonus_loot_table != null:
+		tables.append(rule.bonus_loot_table)
+	if actor_bonus != null:
+		tables.append(actor_bonus)
+	for index in tables.size():
+		var reward_table := tables[index]
+		var claim_key := "%s/%d" % [record.id, index]
+		var source := "%s/%s" % [profile.region_id, claim_key]
+		var modifier := ValEquipmentEffects.discovery(GameState.loot_inventory.equipment_for(GameState.active_equipment_class))
+		var items := ValLootService.generate(reward_table, profile.region_name, record.difficulty, source,
+			hash([state.seed_value, source]), modifier)
+		if not items.is_empty():
+			state.unclaimed_loot[claim_key] = {"items": items, "position": origin,
+				"radius": reward_table.pickup_radius, "manual": reward_table.manual_pickup, "persistent": rule.persistent}
+			world_loot.scatter(items, origin, reward_table.pickup_radius, reward_table.manual_pickup)
+
+func _loot_position_valid(point: Vector2) -> bool:
+	var cell := Vector2i((to_local(point) / CELL).floor())
+	return generator.distances.has(cell)
 
 func cell_center(cell: Vector2i) -> Vector2:
 	return Vector2(cell * CELL) + Vector2(16, 16)
@@ -336,6 +375,7 @@ func _debug_input(key: int) -> void:
 			state.day = 0
 			state.discoveries.clear()
 			state.consumed.clear()
+			state.unclaimed_loot.clear()
 			entry.move_to_spawn(to_global(cell_center(gates[0])))
 			_build_geography()
 		KEY_T:
@@ -353,10 +393,11 @@ func _debug_input(key: int) -> void:
 		KEY_L:
 			var previews: PackedStringArray = []
 			for record in interactables.values():
-				var reward := _loot(record)
-				if not reward.is_empty() and not previews.has(reward):
-					previews.append(reward)
-			notice.text = "Generated loot: " + ", ".join(previews)
+				for reward in _table(record).entries:
+					var label: String = reward.get("name", "Woodland equipment or Fateknot")
+					if not previews.has(label):
+						previews.append(label)
+			notice.text = "Assigned loot pools: " + ", ".join(previews)
 	if key in [KEY_N, KEY_T, KEY_Y]:
 		_save_state()
 	_refresh_debug()

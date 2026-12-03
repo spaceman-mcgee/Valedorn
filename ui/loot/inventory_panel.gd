@@ -1,0 +1,292 @@
+extends CanvasLayer
+
+var inventory: ValLootInventory
+var panel: PanelContainer
+var contents: VBoxContainer
+var gold_label: Label
+var item_list: ItemList
+var details: RichTextLabel
+var choices: OptionButton
+var controls: HBoxContainer
+var message: Label
+var reveal: Label
+var animation: Tween
+var service_open := false
+var selection := ""
+var npc_title := ""
+var dialogue := ""
+var debug_open := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 20
+	inventory = GameState.loot_inventory
+	panel = PanelContainer.new()
+	panel.position = Vector2(96, 32)
+	panel.size = Vector2(768, 472)
+	add_child(panel)
+	var margin := MarginContainer.new()
+	for edge in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + edge, 14)
+	panel.add_child(margin)
+	contents = VBoxContainer.new()
+	margin.add_child(contents)
+	gold_label = Label.new()
+	contents.add_child(gold_label)
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contents.add_child(row)
+	item_list = ItemList.new()
+	item_list.custom_minimum_size = Vector2(290, 270)
+	row.add_child(item_list)
+	item_list.item_selected.connect(_select)
+	details = RichTextLabel.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(details)
+	reveal = Label.new()
+	reveal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reveal.pivot_offset = Vector2(13, 12)
+	row.add_child(reveal)
+	choices = OptionButton.new()
+	choices.item_selected.connect(func(_index: int): _update_details())
+	contents.add_child(choices)
+	message = Label.new()
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	contents.add_child(message)
+	controls = HBoxContainer.new()
+	contents.add_child(controls)
+	_button("Equip / Unequip", _equip)
+	_button("Unravel", _unravel)
+	_button("Trust Fate (bulk)", _bulk)
+	_button("Sell", _sell)
+	_button("Skip reveal", _finish_reveal)
+	_button("Close", close)
+	inventory.changed.connect(_refresh)
+	panel.hide()
+
+func _button(title: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.pressed.connect(action)
+	controls.add_child(button)
+
+func open_shop(title: String, text: String) -> void:
+	npc_title = title
+	dialogue = text
+	_open(true)
+
+func _open(shop: bool) -> void:
+	service_open = shop
+	message.text = dialogue if shop else "Select equipment to compare or equip it."
+	panel.show()
+	get_tree().paused = true
+	_refresh()
+
+func close() -> void:
+	_finish_reveal()
+	panel.hide()
+	debug_open = false
+	get_tree().paused = false
+
+func _exit_tree() -> void:
+	if is_instance_valid(panel) and panel.visible:
+		get_tree().paused = false
+
+func _refresh() -> void:
+	if not panel.visible:
+		return
+	var selected_index := inventory.index_of(selection)
+	gold_label.text = "%s   ·   %d gold   ·   %d/%d items" % [
+		npc_title if service_open else "Inventory", inventory.gold, inventory.items.size(), inventory.capacity]
+	item_list.clear()
+	for item in inventory.items:
+		var prefix := "● " if item.uid in inventory.equipped.values() else ""
+		var icon: Texture2D
+		if item.kind == "equipment":
+			icon = ValLootService.CATALOG.equipment.get(item.id, {}).get("icon") as Texture2D
+		item_list.add_item(prefix + item.name + (" ×%d" % item.amount if item.has("amount") else ""), icon)
+		item_list.set_item_custom_fg_color(item_list.item_count - 1,
+			Color(ValLootService.CATALOG.rarity(item.get("rarity", "")).get("color", "#ededed")))
+	if selected_index >= 0:
+		item_list.select(selected_index)
+	_update_details()
+
+func _select(index: int) -> void:
+	selection = inventory.items[index].uid
+	choices.clear()
+	_update_details()
+
+func _update_details() -> void:
+	var index := inventory.index_of(selection)
+	choices.visible = false
+	controls.get_child(1).disabled = true
+	controls.get_child(2).disabled = not service_open
+	controls.get_child(3).disabled = not service_open
+	if index < 0:
+		details.text = ""
+		return
+	var item := inventory.items[index]
+	var description := "%s\nOrigin: %s" % [item.name, item.origin]
+	if item.kind in ["knot", "equipment"]:
+		description += "\n%s · Item level %d" % [item.rarity.capitalize(), item.level]
+		if item.perfect:
+			description += "\nPerfect alignment · maximum rolled attributes"
+	if item.kind == "knot":
+		description += "\n" + item.description
+		if service_open:
+			controls.get_child(1).disabled = false
+			var previous := maxi(0, choices.selected)
+			choices.clear()
+			choices.add_item("Trust Fate · %d gold" % ValFateweaverService.price(item))
+			choices.set_item_metadata(0, "")
+			for category: String in item.categories:
+				if ValLootService.CATALOG.eligible(item.pool, item.rarity, [category]).is_empty():
+					continue
+				choices.add_item("Guide Fate: %s · %d gold" % [category, ValFateweaverService.price(item, category)])
+				choices.set_item_metadata(choices.item_count - 1, category)
+			choices.select(mini(previous, choices.item_count - 1))
+			choices.show()
+	elif item.kind == "equipment":
+		var definition: Dictionary = ValLootService.CATALOG.equipment[item.id]
+		var equipped_uid: String = inventory.equipped.get(definition.slot, "")
+		var equipped_index := inventory.index_of(equipped_uid)
+		description += "\n%s · %s\n%s\nBase %s\nRolled %s\nTraits %s" % [
+			definition.category, definition.slot, definition.description, item.stats, item.attributes, item.effects]
+		if equipped_index >= 0:
+			var equipped := inventory.items[equipped_index]
+			description += "\nEquipped: %s\nBase %s · Rolled %s" % [equipped.name, equipped.stats, equipped.attributes]
+	if debug_open:
+		description += "\nID %s\nSeed %s\nPool %s" % [item.uid, item.get("seed", "—"), item.get("pool", "—")]
+	details.text = description
+
+func _equip() -> void:
+	var index := inventory.index_of(selection)
+	if index < 0 or inventory.items[index].kind != "equipment":
+		return
+	var slot: String = ValLootService.CATALOG.equipment[inventory.items[index].id].slot
+	if inventory.equipped.get(slot) == selection:
+		inventory.unequip(slot)
+		message.text = "Unequipped."
+	elif inventory.equip(selection, GameState.active_equipment_class):
+		message.text = "Equipped."
+	else:
+		message.text = "This equipment is incompatible with your class."
+
+func _unravel() -> void:
+	if not service_open or choices.selected < 0:
+		return
+	var outcome := ValFateweaverService.unravel(inventory, selection, choices.get_item_metadata(choices.selected))
+	if outcome.has("error"):
+		message.text = outcome.error
+		return
+	selection = outcome.uid
+	_refresh()
+	_animate_reveal(outcome)
+
+func _bulk() -> void:
+	if not service_open:
+		return
+	var outcomes := ValFateweaverService.bulk(inventory)
+	var names: PackedStringArray = []
+	for item in outcomes:
+		names.append(item.name)
+	message.text = "Received " + ", ".join(names) if not names.is_empty() else "No affordable Fateknots."
+	if not outcomes.is_empty():
+		selection = outcomes.back().uid
+		_refresh()
+
+func _sell() -> void:
+	if service_open:
+		message.text = "Sold." if inventory.sell(selection) else "Unequip the item first. Protected items cannot be sold."
+
+func _animate_reveal(item: Dictionary) -> void:
+	_finish_reveal()
+	message.text = "The threads begin to unravel…"
+	reveal.text = "◇"
+	reveal.modulate = Color(ValLootService.CATALOG.rarity(item.rarity).color)
+	details.visible = false
+	animation = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	animation.tween_property(reveal, "rotation", TAU, 0.55)
+	animation.tween_callback(func(): reveal.text = "✦")
+	animation.tween_interval(0.25)
+	animation.tween_callback(func():
+		_finish_reveal()
+		message.text = "%s revealed. Equipment is in your inventory." % item.name)
+
+func _finish_reveal() -> void:
+	if animation != null and animation.is_valid():
+		animation.kill()
+	reveal.rotation = 0
+	reveal.text = ""
+	details.show()
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_I:
+		if panel.visible:
+			close()
+		else:
+			_open(false)
+		get_viewport().set_input_as_handled()
+	elif panel.visible and event.keycode == KEY_ESCAPE:
+		close()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F5:
+		var status := GameState.save_playtest()
+		if panel.visible:
+			message.text = "Saved." if status == OK else "Create a character before saving."
+	elif OS.is_debug_build() and event.keycode == KEY_F11:
+		if not panel.visible:
+			_open(false)
+		debug_open = not debug_open
+		message.text = "Debug: 0–9 knot tier · P Perfect · O gold · B full bag · Z empty gold · M odds · H physical gear"
+		_update_details()
+	elif debug_open:
+		_debug_key(event.keycode)
+
+func _debug_key(key: int) -> void:
+	# Debug supplies use the same generator and inventory rules as gameplay.
+	var uid := "debug/%d" % randi()
+	if key >= KEY_0 and key - KEY_0 < ValLootService.CATALOG.rarities.size():
+		var tier: String = ValLootService.CATALOG.rarities[key - KEY_0].id
+		_debug_drop(ValLootService.make_knot(ValWorldLoot.CHEST_TABLE, tier, "Woodland", 7, uid, randi(), false))
+	match key:
+		KEY_P:
+			_debug_drop(ValLootService.make_knot(ValWorldLoot.CHEST_TABLE, "rare", "Woodland", 7, uid, randi(), true))
+		KEY_H:
+			_debug_drop(ValLootService.realize(ValLootService.make_knot(ValWorldLoot.CHEST_TABLE,
+				"rare", "Woodland", 7, uid, randi(), false)))
+		KEY_O:
+			inventory.gold += 147
+		KEY_Z:
+			inventory.gold = 0
+		KEY_B:
+			inventory.capacity = inventory.items.size() if inventory.capacity == 24 else 24
+		KEY_M:
+			var random := RandomNumberGenerator.new()
+			random.seed = 7007
+			var counts := {}
+			for index in 20000:
+				var tier := ValLootService.pick_rarity(random, "woodland")
+				counts[tier] = counts.get(tier, 0) + 1
+			var untouched := 1.0
+			var lines: PackedStringArray = []
+			for tier in ValLootService.CATALOG.rarities:
+				var chance: float = float(tier.chance.x) / tier.chance.y
+				lines.append("%s: %d/%d conditional · %.2f%% effective · %.2f%% observed" % [
+					tier.id, tier.chance.x, tier.chance.y, 100.0 * untouched * chance, counts.get(tier.id, 0) / 200.0])
+				untouched *= 1.0 - chance
+			details.text = "\n".join(lines)
+			return
+	_refresh()
+
+func _debug_drop(item: Dictionary) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		return
+	for child in get_tree().current_scene.get_children():
+		if child is ValWorldLoot:
+			child.scatter([item], player.global_position, 32.0, true)
+			message.text = "Close inventory and press G near the debug drop."
+			return

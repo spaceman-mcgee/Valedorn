@@ -65,10 +65,7 @@ func _touches_mask(cell: Vector2i, protected: Dictionary) -> bool:
 	return false
 
 static func roll_site(random: RandomNumberGenerator, numerator: int, denominator: int, modifier := 1.0) -> bool:
-	if not is_equal_approx(modifier, 1.0):
-		return random.randf() < clampf(numerator * modifier / denominator, 0.0, 1.0)
-	var slots := clampi(numerator, 0, denominator)
-	return random.randi_range(1, denominator) <= slots
+	return ValChance.roll(random, numerator, denominator, modifier)
 
 func placements(profile: ValRegionalProfile, seed_value: int, epoch: int,
 		persistent: bool, reserved: Array[Dictionary], force_rare := false, discovery_modifier := 1.0) -> Array[Dictionary]:

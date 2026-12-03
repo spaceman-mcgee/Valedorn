@@ -60,6 +60,7 @@ func spawn_class(requested: String) -> void:
 	new_player.position = Vector2.ZERO
 	active_player = new_player
 	active_class = requested
+	GameState.active_equipment_class = requested
 
 	if new_player.has_method("apply_character_setup"):
 		var setup := character_data.duplicate(true)

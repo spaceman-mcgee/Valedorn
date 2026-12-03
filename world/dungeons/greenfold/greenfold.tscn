@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://ui/loot/inventory_panel.tscn" id="fate_ui"]
 [ext_resource type="Script" path="res://world/dungeons/greenfold/greenfold.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/HUD/hud.tscn" id="2"]
 
@@ -20,3 +21,5 @@ mouse_filter = 2
 
 [node name="Enemies" type="Node2D" parent="Actors"]
 y_sort_enabled = true
+
+[node name="LootInventory" parent="." instance=ExtResource("fate_ui")]

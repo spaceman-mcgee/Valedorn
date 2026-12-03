@@ -48,3 +48,7 @@ godot --headless --script tests/smoke/greenfold.gd
 With a character in the arena, press **F8** to enter the hybrid travel region. Follow the authored road or explore the forest on either side. Press **E** at chests, harvest nodes, discoveries, and road gates. Press **F9** to open editor-only debug controls. See [playtesting and travel-region authoring](tests/TRAVEL_REGIONS.md).
 
 Run `godot --headless --script tests/smoke/travel.gd` after importing, using a fresh test user-data directory so the persistence checks start with an empty journal.
+
+## Fateknots and Loose Ends
+
+Press **E** at the arena supply chest to start with a Fateknot and gold. Walk over drops, press **I** for inventory, and press **F10** from the arena to visit Merriwick at Loose Ends. Greenfold and Greenmere Road also drop Woodland loot. See the [Fateknot playtest and authoring guide](tests/FATEKNOTS.md).

@@ -112,3 +112,13 @@ Valedorn uses four kinds of places:
 A travel-region mask protects the road, its irregular verge, and marked entrances. Wilderness terrain and major discoveries repeat from the region seed. Population checks use sites on reachable ground and apply spacing and quantity limits. Example provisional chances include 4/7 herbs, 2/7 enemies, 1/7 treasure, 1/14 camps, 1/49 ruins, 1/147 rare encounters, and 1/343 Forgotten Chambers. Region profiles control how risk increases at greater walking distances from the road.
 
 The provisional population interval is seven in-game days. Permanent terrain and landmark discoveries survive refreshes. Unique rewards remain collected. Ordinary encounters and repeatable rewards use their current refresh period. The Greenmere Road scene provides temporary debug controls for time and regeneration while the world clock and inventory systems are pending. See [Hybrid travel region development](TRAVEL_REGIONS.md).
+
+## Fateknots and Loose Ends
+
+Fight guardians, open chests, and gather resources to collect physical loot. Equipment can drop ready to wear or inside a Woodland Fateknot. A knot reveals its rarity, origin and item level immediately. The item and rolls remain hidden until a Fateweaver unravels it.
+
+At Loose Ends in Greenmere, Merriwick Thimblethorn can **Trust Fate** to roll from all eligible categories or **Guide Fate** for an added fee to narrow the category. The knot's rarity and identification seed are fixed at acquisition. Perfect Knots are independent of rarity and maximize rolled attributes. The equipment is yours as soon as the transaction succeeds. The reveal can be skipped.
+
+Gold, stackable supplies, unique rewards, individual equipment, and individual Fateknots share the playtest inventory. Equipping compatible gear uses the existing combat damage path. Protected-item flags reserve future death rules.
+
+**Reweaving** will reroll eligible existing attributes. **Unthreading** will salvage equipment into materials such as **Fate Thread**. Wonderseeds are cultivation rewards. Echoes are potential rewards associated with significant defeated enemies. Each will have its own lifecycle and can supply rewards through the shared inventory when implemented. [Fateknot playtest and authoring guide](FATEKNOTS.md)

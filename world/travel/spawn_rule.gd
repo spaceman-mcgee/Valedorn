@@ -7,7 +7,8 @@ enum Kind { VEGETATION, ENEMY, CHEST, HARVEST, STRUCTURE, ENCOUNTER, SECRET, WAN
 @export var kind: Kind
 @export var scene: PackedScene
 @export var texture: Texture2D
-@export var loot: ValRewardPool
+@export var loot_table: ValLootTable
+@export var bonus_loot_table: ValLootTable
 @export var persistent := false
 @export var rare := false
 @export_range(0, 1000) var numerator := 1

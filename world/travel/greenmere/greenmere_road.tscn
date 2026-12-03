@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://ui/loot/inventory_panel.tscn" id="fate_ui"]
 [ext_resource type="Script" path="res://world/travel/region.gd" id="1"]
 [ext_resource type="Resource" path="res://data/regions/greenmere.tres" id="2"]
 [ext_resource type="PackedScene" path="res://ui/HUD/hud.tscn" id="3"]
@@ -119,3 +120,5 @@ mouse_filter = 2
 position = Vector2(848, 545)
 scale = Vector2(0.7, 0.7)
 texture = ExtResource("5")
+
+[node name="LootInventory" parent="." instance=ExtResource("fate_ui")]

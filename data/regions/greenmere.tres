@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://world/travel/regional_profile.gd" id="1"]
 [ext_resource type="Script" path="res://world/travel/spawn_rule.gd" id="2"]
 [ext_resource type="Script" path="res://world/travel/terrain_type.gd" id="3"]
-[ext_resource type="Script" path="res://world/travel/reward_pool.gd" id="4"]
 [ext_resource type="Texture2D" path="res://assets/props/rune.png" id="5"]
 [ext_resource type="PackedScene" path="res://world/travel/greenmere/chest.tscn" id="6"]
 [ext_resource type="Texture2D" path="res://assets/props/house_ochre.png" id="7"]
@@ -18,9 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/tiles/forest_floor2.png" id="16"]
 [ext_resource type="Texture2D" path="res://assets/tiles/stone.png" id="17"]
 
-[sub_resource type="Resource" id="loot_ruin"]
-script = ExtResource("4")
-entries = PackedStringArray("Ancient Token")
+[ext_resource type="Resource" path="res://data/loot/woodland_unique.tres" id="unique_loot"]
 
 [sub_resource type="Resource" id="ruin"]
 script = ExtResource("2")
@@ -36,15 +33,11 @@ maximum = 1
 spacing = 4
 minimum_difficulty = 3
 texture = ExtResource("5")
-loot = SubResource("loot_ruin")
-
-[sub_resource type="Resource" id="loot_unique"]
-script = ExtResource("4")
-entries = PackedStringArray("Silver Relic")
 
 [sub_resource type="Resource" id="unique"]
 script = ExtResource("2")
 id = &"unique"
+loot_table = ExtResource("unique_loot")
 title = "Lost cache"
 kind = 2
 persistent = true
@@ -56,11 +49,6 @@ maximum = 1
 spacing = 3
 minimum_difficulty = 4
 scene = ExtResource("6")
-loot = SubResource("loot_unique")
-
-[sub_resource type="Resource" id="loot_chamber"]
-script = ExtResource("4")
-entries = PackedStringArray("Chamber Fragment")
 
 [sub_resource type="Resource" id="chamber"]
 script = ExtResource("2")
@@ -76,7 +64,6 @@ maximum = 1
 spacing = 4
 minimum_difficulty = 5
 texture = ExtResource("7")
-loot = SubResource("loot_chamber")
 
 [sub_resource type="Resource" id="pine"]
 script = ExtResource("2")
@@ -138,10 +125,6 @@ spacing = 3
 minimum_difficulty = 2
 scene = ExtResource("10")
 
-[sub_resource type="Resource" id="loot_herbs"]
-script = ExtResource("4")
-entries = PackedStringArray("Greenleaf", "Greenleaf", "Bitterroot")
-
 [sub_resource type="Resource" id="herbs"]
 script = ExtResource("2")
 id = &"herbs"
@@ -156,11 +139,6 @@ maximum = 10
 spacing = 2
 minimum_difficulty = 1
 texture = ExtResource("11")
-loot = SubResource("loot_herbs")
-
-[sub_resource type="Resource" id="loot_chest"]
-script = ExtResource("4")
-entries = PackedStringArray("5 Gold", "Healing Tonic", "Travel Ration")
 
 [sub_resource type="Resource" id="chest"]
 script = ExtResource("2")
@@ -176,11 +154,6 @@ maximum = 5
 spacing = 2
 minimum_difficulty = 2
 scene = ExtResource("6")
-loot = SubResource("loot_chest")
-
-[sub_resource type="Resource" id="loot_camp"]
-script = ExtResource("4")
-entries = PackedStringArray("Camp Supplies")
 
 [sub_resource type="Resource" id="camp"]
 script = ExtResource("2")
@@ -196,7 +169,6 @@ maximum = 2
 spacing = 3
 minimum_difficulty = 2
 texture = ExtResource("12")
-loot = SubResource("loot_camp")
 
 [sub_resource type="Resource" id="terrain_water"]
 script = ExtResource("3")

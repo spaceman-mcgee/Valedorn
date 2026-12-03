@@ -15,6 +15,8 @@ enum State { IDLE, CHASE, WINDUP, RECOVERY, STAGGER, DEAD }
 @export var respawn_for_testing: bool = true
 @export var respawn_delay: float = 3.0
 @export var impact_effect_script: Script
+@export var loot_table: ValLootTable
+@export var bonus_loot_table: ValLootTable
 
 @onready var visuals: EnemyVisuals = $Visuals
 @onready var hurtbox: Area2D = $Hurtbox

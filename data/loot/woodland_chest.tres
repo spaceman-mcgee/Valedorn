@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/loot/loot_table.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+drop_chance = Vector2i(1, 1)
+rolls = 3
+entries = [{"kind": "gear", "weight": 5}, {"kind": "gold", "id": "gold", "name": "Gold", "amount": 12, "weight": 5, "protected": false}, {"kind": "consumable", "id": "tonic", "name": "Healing Tonic", "amount": 1, "weight": 2, "protected": false}]

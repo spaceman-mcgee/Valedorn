@@ -91,6 +91,14 @@ func run() -> void:
 		if record.id in [unique.id, resource.id]:
 			fail("Consumed item respawned on reentry")
 			return
+	await create_timer(0.35).timeout
+	var collectible := false
+	for drop in region.world_loot.get_children():
+		if drop.item.get("id") == "woodland_relic":
+			collectible = true
+	if not collectible:
+		fail("Unclaimed unique chest loot did not survive reentry")
+		return
 	if region.debug.visible:
 		fail("Debug tools were visible by default")
 		return

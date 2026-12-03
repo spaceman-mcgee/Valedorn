@@ -14,9 +14,12 @@ const CLASS_DESCRIPTIONS := {
 }
 
 var character_data: Dictionary = {}
+var loot_inventory := ValLootInventory.new()
+var active_equipment_class := "Warrior"
 
 func start_new_game(data: Dictionary) -> void:
     character_data = data.duplicate(true)
+    loot_inventory.restore({})
     dungeon_completed = false
     charm_equipped = false
 
@@ -30,7 +33,7 @@ var dungeon_completed: bool = false
 var charm_equipped: bool = false
 
 func damage_bonus() -> int:
-    return CHARM.damage_bonus if charm_equipped else 0
+    return (CHARM.damage_bonus if charm_equipped else 0) + ValEquipmentEffects.damage(loot_inventory.equipment_for(active_equipment_class))
 
 func save_playtest() -> Error:
     if not has_character():
@@ -40,6 +43,7 @@ func save_playtest() -> Error:
     save.set_value("character", "profile", character_data)
     save.set_value("quests", "guardian_depths_completed", dungeon_completed)
     save.set_value("equipment", "charm", CHARM.id if charm_equipped else &"")
+    save.set_value("loot", "inventory", loot_inventory.snapshot())
     return save.save(SAVE_PATH)
 
 func load_playtest() -> Error:
@@ -55,4 +59,5 @@ func load_playtest() -> Error:
     character_data = profile.duplicate(true)
     dungeon_completed = save.get_value("quests", "guardian_depths_completed", false) == true
     charm_equipped = dungeon_completed and save.get_value("equipment", "charm", &"") == CHARM.id
+    loot_inventory.restore(save.get_value("loot", "inventory", {}))
     return OK
