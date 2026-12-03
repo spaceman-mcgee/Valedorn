@@ -122,3 +122,11 @@ At Loose Ends in Greenmere, Merriwick Thimblethorn can **Trust Fate** to roll fr
 Gold, stackable supplies, unique rewards, individual equipment, and individual Fateknots share the playtest inventory. Equipping compatible gear uses the existing combat damage path. Protected-item flags reserve future death rules.
 
 **Reweaving** will reroll eligible existing attributes. **Unthreading** will salvage equipment into materials such as **Fate Thread**. Wonderseeds are cultivation rewards. Echoes are potential rewards associated with significant defeated enemies. Each will have its own lifecycle and can supply rewards through the shared inventory when implemented. [Fateknot playtest and authoring guide](FATEKNOTS.md)
+
+## Early-game vertical slice
+
+The arena serves as a temporary opening area. A new character receives a protected starter weapon appropriate to their class, and optional opening prompts introduce the controls. Greenmere links Scout Rowan, Greenmere Road, and Loose Ends. Woodland Watch leads through the road to the Warden on Greenfold layer five. The Warden milestone allows promotion from Wayfarer once the character reaches level ten. The fifty-layer Greenfold expedition remains available beyond that first promotion.
+
+Experience advances character level. Adventurer rank describes proven accomplishments and sets a level cap. Settlement reputation and global renown are separate from both. Ordinary enemy kills can earn XP and advance an accepted contract. Reputation comes from specific accomplishments and quest turn-ins.
+
+The prototype uses separate, versioned character slots and a shared transition entry point with named spawn anchors. Manual saves resume at a safe scene anchor or checkpoint. This is provisional and does not imply the final save, death, or challenge rules. See [vertical slice implementation and testing](VERTICAL_SLICE.md).

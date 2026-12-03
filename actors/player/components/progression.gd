@@ -8,6 +8,7 @@ const DEFAULT_RULES: ValProgressionRules = preload("res://data/progression/early
 @export var rules: ValProgressionRules = DEFAULT_RULES
 @export var level: int = 1
 var experience: int = 0
+var lifetime_xp: int = 0
 var managed := false
 
 func xp_required() -> int:
@@ -17,13 +18,14 @@ func gain_xp(amount: int, source_level := 0) -> void:
 	if source_level > 0 and level - source_level >= rules.trivial_level_gap:
 		amount = floori(amount * rules.trivial_xp_multiplier)
 	experience += maxi(0, amount)
+	lifetime_xp += maxi(0, amount)
 	_check_levels()
 	if managed and amount > 0:
 		GameState.game_event.emit("xp", {"amount": amount})
 
 func _check_levels() -> void:
 	if managed:
-		GameState.check_rank(level)
+		GameState.check_rank(level, lifetime_xp)
 	while experience >= xp_required():
 		if managed and level >= GameState.rank_definition().cap:
 			experience = mini(experience, xp_required() * rules.bank_levels)
@@ -31,6 +33,6 @@ func _check_levels() -> void:
 		experience -= xp_required()
 		level += 1
 		if managed:
-			GameState.check_rank(level)
+			GameState.check_rank(level, lifetime_xp)
 		level_changed.emit(level)
 	xp_changed.emit(experience, xp_required())

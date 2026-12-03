@@ -16,6 +16,8 @@ var selection := ""
 var npc_title := ""
 var dialogue := ""
 var debug_open := false
+var item_filter: OptionButton
+var item_order: OptionButton
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -33,6 +35,18 @@ func _ready() -> void:
 	margin.add_child(contents)
 	gold_label = Label.new()
 	contents.add_child(gold_label)
+	var filters := HBoxContainer.new()
+	contents.add_child(filters)
+	item_filter = OptionButton.new()
+	item_order = OptionButton.new()
+	for title in ["All items", "Equipment", "Fateknots", "Materials", "Consumables", "Quest / unique"]:
+		item_filter.add_item(title)
+	for title in ["Name", "Rarity", "Category", "Level", "Value"]:
+		item_order.add_item(title)
+	item_filter.item_selected.connect(func(_index: int): _refresh())
+	item_order.item_selected.connect(func(_index: int): _refresh())
+	filters.add_child(item_filter)
+	filters.add_child(item_order)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contents.add_child(row)
@@ -61,6 +75,7 @@ func _ready() -> void:
 	_button("Sell", _sell)
 	_button("Skip reveal", _finish_reveal)
 	_button("Close", close)
+	_button("Lock / Unlock", func(): inventory.toggle_lock(selection))
 	inventory.changed.connect(_refresh)
 	panel.hide()
 
@@ -95,24 +110,53 @@ func _exit_tree() -> void:
 func _refresh() -> void:
 	if not panel.visible:
 		return
-	var selected_index := inventory.index_of(selection)
 	gold_label.text = "%s   ·   %d gold   ·   %d/%d items" % [
 		npc_title if service_open else "Inventory", inventory.gold, inventory.items.size(), inventory.capacity]
 	item_list.clear()
-	for item in inventory.items:
+	var visible_items := inventory.items.filter(_matches_filter)
+	visible_items.sort_custom(_sort_items)
+	for item in visible_items:
 		var prefix := "● " if item.uid in inventory.equipped.values() else ""
+		if item.get("locked", false):
+			prefix += "🔒 "
 		var icon: Texture2D
 		if item.kind == "equipment":
 			icon = ValLootService.CATALOG.equipment.get(item.id, {}).get("icon") as Texture2D
 		item_list.add_item(prefix + item.name + (" ×%d" % item.amount if item.has("amount") else ""), icon)
-		item_list.set_item_custom_fg_color(item_list.item_count - 1,
-			Color(ValLootService.CATALOG.rarity(item.get("rarity", "")).get("color", "#ededed")))
-	if selected_index >= 0:
-		item_list.select(selected_index)
+		var row := item_list.item_count - 1
+		item_list.set_item_metadata(row, item.uid)
+		item_list.set_item_tooltip(row, "%s · %s" % [item.kind.capitalize(), item.origin])
+		item_list.set_item_custom_fg_color(row, Color(ValLootService.CATALOG.rarity(item.get("rarity", "")).get("color", "#ededed")))
+		if item.uid == selection:
+			item_list.select(row)
 	_update_details()
 
+func _matches_filter(item: Dictionary) -> bool:
+	match item_filter.selected:
+		1: return item.kind == "equipment"
+		2: return item.kind == "knot"
+		3: return item.kind in ["material", "harvest"]
+		4: return item.kind == "consumable"
+		5: return item.kind in ["quest", "unique"]
+	return true
+
+func _sort_items(a: Dictionary, b: Dictionary) -> bool:
+	var first := ValLootService.CATALOG.rarity(a.get("rarity", ""))
+	var second := ValLootService.CATALOG.rarity(b.get("rarity", ""))
+	match item_order.selected:
+		1, 4:
+			if first.get("cost", 0) != second.get("cost", 0):
+				return first.get("cost", 0) > second.get("cost", 0)
+		2:
+			if a.kind != b.kind:
+				return a.kind < b.kind
+		3:
+			if a.get("level", 0) != b.get("level", 0):
+				return a.get("level", 0) > b.get("level", 0)
+	return a.name.naturalnocasecmp_to(b.name) < 0
+
 func _select(index: int) -> void:
-	selection = inventory.items[index].uid
+	selection = item_list.get_item_metadata(index)
 	choices.clear()
 	_update_details()
 
@@ -150,6 +194,7 @@ func _update_details() -> void:
 		var definition: Dictionary = ValLootService.CATALOG.equipment[item.id]
 		var equipped_uid: String = inventory.equipped.get(definition.slot, "")
 		var equipped_index := inventory.index_of(equipped_uid)
+		description += "\nClasses: %s · Requires Lv %d" % [definition.classes if not definition.classes.is_empty() else "Any", definition.get("minimum_level", 1)]
 		description += "\n%s · %s\n%s\nBase %s\nRolled %s\nTraits %s" % [
 			definition.category, definition.slot, definition.description, item.stats, item.attributes, item.effects]
 		if equipped_index >= 0:
@@ -167,7 +212,7 @@ func _equip() -> void:
 	if inventory.equipped.get(slot) == selection:
 		inventory.unequip(slot)
 		message.text = "Unequipped."
-	elif inventory.equip(selection, GameState.active_equipment_class):
+	elif inventory.equip(selection, GameState.active_equipment_class, GameState.active_player.get_node("Progression").level):
 		message.text = "Equipped."
 	else:
 		message.text = "This equipment is incompatible with your class."

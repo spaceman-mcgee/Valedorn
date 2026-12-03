@@ -8,6 +8,7 @@ var day := 0
 var discoveries := {}
 var consumed := {}
 var unclaimed_loot := {}
+var explored := {}
 
 func load_region(profile: ValRegionalProfile, path: String = PATH) -> void:
 	var file := ConfigFile.new()
@@ -18,6 +19,7 @@ func load_region(profile: ValRegionalProfile, path: String = PATH) -> void:
 	discoveries = file.get_value(section, "discoveries", {})
 	consumed = file.get_value(section, "consumed", {})
 	unclaimed_loot = file.get_value(section, "unclaimed_loot", {})
+	explored = file.get_value(section, "explored", {})
 
 func save_region(profile: ValRegionalProfile, path: String = PATH) -> Error:
 	var file := ConfigFile.new()
@@ -28,6 +30,7 @@ func save_region(profile: ValRegionalProfile, path: String = PATH) -> Error:
 	file.set_value(section, "discoveries", discoveries)
 	file.set_value(section, "consumed", consumed)
 	file.set_value(section, "unclaimed_loot", unclaimed_loot)
+	file.set_value(section, "explored", explored)
 	return file.save(path)
 
 func epoch(profile: ValRegionalProfile) -> int:
@@ -44,7 +47,7 @@ func advance_day(profile: ValRegionalProfile) -> void:
 
 func snapshot() -> Dictionary:
 	return {"seed": seed_value, "day": day, "discoveries": discoveries,
-		"consumed": consumed, "unclaimed_loot": unclaimed_loot}.duplicate(true)
+		"consumed": consumed, "unclaimed_loot": unclaimed_loot, "explored": explored}.duplicate(true)
 
 func restore(data: Dictionary, profile: ValRegionalProfile) -> void:
 	seed_value = data.get("seed", profile.default_seed)
@@ -52,3 +55,4 @@ func restore(data: Dictionary, profile: ValRegionalProfile) -> void:
 	discoveries = data.get("discoveries", {}).duplicate(true)
 	consumed = data.get("consumed", {}).duplicate(true)
 	unclaimed_loot = data.get("unclaimed_loot", {}).duplicate(true)
+	explored = data.get("explored", {}).duplicate(true)

@@ -43,11 +43,12 @@ func _ready() -> void:
 		set_process(false)
 		set_process_unhandled_key_input(false)
 		return
-	if GameState.active_slot > 0:
+	if GameState.active_slot >= 0:
 		state.restore(GameState.regions.get(String(profile.region_id), {}), profile)
 		while state.day < GameState.world_day:
 			state.advance_day(profile)
 		GameState.regions[String(profile.region_id)] = state.snapshot()
+		GameState.game_event.connect(_world_event)
 	else:
 		state.load_region(profile)
 	world_loot.valid_position = _loot_position_valid
@@ -58,7 +59,7 @@ func _ready() -> void:
 	entry.player_changed.connect($HUD.bind_player)
 	add_child(entry)
 	GameState.accomplish("discover", String(profile.region_id), 21)
-	notice.text = profile.region_name + "   •   E: interact   •   Esc: arena"
+	notice.text = profile.region_name + "   •   E: interact   •   M: local map   •   Esc: arena"
 	_refresh_debug()
 
 func _read_mask() -> void:
@@ -227,8 +228,18 @@ func _record_consumption(record: Dictionary) -> void:
 	journal[record.id] = true
 	_save_state()
 
+func _world_event(kind: String, payload: Dictionary) -> void:
+	if kind != "day":
+		return
+	var last_epoch := state.epoch(profile)
+	while state.day < payload.day:
+		state.advance_day(profile)
+	if state.epoch(profile) != last_epoch:
+		_build_population()
+	_save_state()
+
 func _save_state() -> void:
-	if GameState.active_slot > 0:
+	if GameState.active_slot >= 0:
 		GameState.regions[String(profile.region_id)] = state.snapshot()
 		GameState.world_day = state.day
 		return
@@ -244,6 +255,7 @@ func _process(delta: float) -> void:
 		return
 	scan_timer = 0.25
 	var player := entry.active_player.global_position
+	_mark_explored(player)
 	for node in actors.keys():
 		if not is_instance_valid(node):
 			actors.erase(node)
@@ -251,6 +263,23 @@ func _process(delta: float) -> void:
 		var close: bool = node.global_position.distance_squared_to(player) <= profile.activation_radius ** 2
 		if node.is_physics_processing() != close:
 			node.set_physics_process(close)
+
+func _mark_explored(point: Vector2) -> void:
+	var center := Vector2i((to_local(point) / CELL).floor())
+	var old_size := state.explored.size()
+	for y in range(-2, 3):
+		for x in range(-2, 3):
+			var cell := center + Vector2i(x, y)
+			if profile.bounds.has_point(cell):
+				state.explored[cell] = true
+	if old_size != state.explored.size() and GameState.active_slot >= 0:
+		GameState.regions[String(profile.region_id)] = state.snapshot()
+
+func make_local_map() -> Control:
+	var view := preload("res://ui/HUD/local_map.gd").new()
+	view.region = self
+	view.custom_minimum_size = Vector2(440, 280)
+	return view
 
 func _interact() -> void:
 	var origin := entry.active_player.global_position
@@ -270,6 +299,8 @@ func _interact() -> void:
 			return
 		_drop_reward(record, closest.global_position)
 		_record_consumption(record)
+		if rule.persistent and rule.kind in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
+			GameState.accomplish("discover", "%s/%s" % [profile.region_id, rule.id], 14)
 		notice.text = rule.title + "   •   Walk over loot or press G for manual pickup"
 		if rule.kind not in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
 			interactables.erase(closest)
@@ -278,7 +309,7 @@ func _interact() -> void:
 		return
 	for index in gates.size():
 		if origin.distance_to(to_global(cell_center(gates[index]))) <= 48.0:
-			if GameState.active_slot > 0:
+			if GameState.active_slot >= 0:
 				GameState.travel_to(GameState.SETTLEMENT, "road") if index == 0 else GameState.travel_to(GameState.GREENFOLD, "forest_gate", true)
 			else:
 				GameState.travel_to(gate_a_destination if index == 0 else gate_b_destination)
@@ -392,6 +423,7 @@ func _debug_input(key: int) -> void:
 			state.discoveries.clear()
 			state.consumed.clear()
 			state.unclaimed_loot.clear()
+			state.explored.clear()
 			entry.move_to_spawn(to_global(cell_center(gates[0])))
 			_build_geography()
 		KEY_T:

@@ -18,6 +18,8 @@ const MENU := "res://ui/menus/main_menu.tscn"
 const CREATOR := "res://ui/character_creator/character_creator.tscn"
 const CHARM = preload("res://data/items/guardian_charm.tres")
 const RULES: ValProgressionRules = preload("res://data/progression/early_game.tres")
+const QUEST_BOOK: ValQuestBook = preload("res://data/quests/greenmere.tres")
+const REPUTATION: ValReputationRules = preload("res://data/progression/reputation.tres")
 const SAVE_PATH := ValCharacterSaves.LEGACY
 
 var character_data := {}
@@ -37,10 +39,29 @@ var location := {"scene": ARENA, "spawn": ""}
 var world_seed := 42017
 var world_day := 0
 var autosave_enabled := true
+var preferences := ValPreferences.new()
+var day_seconds := 0.0
+@export var seconds_per_day := 1200.0
 var dungeon_completed := false
 var charm_equipped := false
 var transition_pending := false
 var suppress_saved_checkpoint := false
+
+func _ready() -> void:
+	preferences.load_preferences()
+	game_event.connect(func(kind: String, payload: Dictionary): QUEST_BOOK.on_event(self, kind, payload))
+	loot_inventory.item_collected.connect(func(item: Dictionary):
+		game_event.emit("collect", {"id": item.get("id", item.kind), "kind": item.kind,
+			"name": item.get("name", "Gold"), "amount": item.get("amount", 1)}))
+
+func _process(delta: float) -> void:
+	if active_slot <= 0 or not is_instance_valid(active_player) or seconds_per_day <= 0:
+		return
+	day_seconds += delta
+	if day_seconds >= seconds_per_day:
+		day_seconds -= seconds_per_day
+		world_day += 1
+		game_event.emit("day", {"day": world_day})
 
 func start_new_game(data: Dictionary) -> void:
 	character_data = data.duplicate(true)
@@ -57,6 +78,7 @@ func start_new_game(data: Dictionary) -> void:
 	rank_index = 0
 	world_seed = 42017
 	world_day = 0
+	day_seconds = 0.0
 	location = {"scene": ARENA, "spawn": ""}
 	loot_inventory.restore({})
 	dungeon_completed = false
@@ -65,7 +87,32 @@ func start_new_game(data: Dictionary) -> void:
 func create_character(data: Dictionary) -> Error:
 	start_new_game(data)
 	active_slot = ValCharacterSaves.next_slot()
+	_grant_starting_weapon()
 	return save_playtest()
+
+func _grant_starting_weapon() -> void:
+	var ids := {"Warrior": "briar_blade", "Ranger": "whisper_bow", "Magister": "firefly_staff", "Hierophant": "grove_icon"}
+	var id: String = ids.get(active_equipment_class, "")
+	if id.is_empty():
+		return
+	var definition: Dictionary = ValLootService.CATALOG.equipment[id]
+	var item := {"uid": "starter/" + id, "kind": "equipment", "id": id, "name": definition.name,
+		"rarity": "common", "level": 1, "origin": "Starting supplies", "stats": definition.stats.duplicate(),
+		"attributes": {}, "effects": [], "perfect": false, "protected": true}
+	loot_inventory.add(item)
+	loot_inventory.equip(item.uid, active_equipment_class)
+
+func use_tonic() -> bool:
+	if not is_instance_valid(active_player):
+		return false
+	var cap: float = active_player.get("max_health") if "max_health" in active_player else active_player.get("maximum_health")
+	var hp: float = active_player.get("health")
+	if hp >= cap or not loot_inventory.consume_one("tonic"):
+		return false
+	var restored := minf(hp + 30.0, cap)
+	active_player.set("health", int(restored) if "max_health" in active_player else restored)
+	game_event.emit("tonic", {})
+	return true
 
 func has_character() -> bool:
 	return not character_data.is_empty()
@@ -80,11 +127,11 @@ func rank_barrier(level: int) -> String:
 		return "Maximum level reached."
 	return RULES.ranks[rank_index + 1].get("requirement", "Complete the next rank's milestones.")
 
-func check_rank(level: int) -> void:
+func check_rank(level: int, lifetime_xp: int) -> void:
 	if rank_index + 1 >= RULES.ranks.size():
 		return
 	var next := RULES.ranks[rank_index + 1]
-	if level < next.get("level", 1) or reputation.get("world", 0) < next.get("renown", 0):
+	if level < next.get("level", 1) or lifetime_xp < next.get("minimum_xp", 0) or reputation.get("world", 0) < next.get("renown", 0):
 		return
 	for key in ["boss", "quest", "milestone"]:
 		if next.has(key) and not achievements.has(key + ":" + str(next[key])):
@@ -121,6 +168,7 @@ func bind_player(player: Node2D) -> void:
 		return
 	progression.level = vitals.get("level", 1)
 	progression.experience = vitals.get("xp", 0)
+	progression.lifetime_xp = vitals.get("lifetime_xp", 0)
 	var base_health: int = int(player.get("max_health") if "max_health" in player else player.get("maximum_health"))
 	var health_property := "max_health" if "max_health" in player else "maximum_health"
 	var energy_node := player.get_node_or_null("Energy")
@@ -150,7 +198,7 @@ func capture_player() -> void:
 	var progress := active_player.get_node_or_null("Progression")
 	var energy := active_player.get_node_or_null("Energy")
 	if progress != null:
-		vitals = {"level": progress.level, "xp": progress.experience, "health": active_player.get("health"),
+		vitals = {"level": progress.level, "xp": progress.experience, "lifetime_xp": progress.lifetime_xp, "health": active_player.get("health"),
 			"energy": energy.current if energy != null else active_player.get("energy")}
 
 func travel_to(scene: String, spawn := "", resume_checkpoint := false) -> Error:
@@ -178,7 +226,7 @@ func _arrived() -> void:
 		autosave()
 
 func autosave() -> void:
-	if autosave_enabled and active_slot > 0:
+	if autosave_enabled and preferences.values.autosave and active_slot > 0:
 		var result := save_playtest()
 		if result != OK:
 			game_event.emit("save_error", {"code": result})
@@ -197,7 +245,7 @@ func save_playtest() -> Error:
 	save.set_value("loot", "inventory", loot_inventory.snapshot())
 	save.set_value("game", "progress", {"achievements": achievements, "reputation": reputation, "quests": quests,
 		"tracked": tracked_quest, "regions": regions, "checkpoints": checkpoints, "location": location,
-		"world_seed": world_seed, "day": world_day, "charm": charm_equipped, "dungeon_completed": dungeon_completed})
+		"world_seed": world_seed, "day": world_day, "day_seconds": day_seconds, "charm": charm_equipped, "dungeon_completed": dungeon_completed})
 	return ValCharacterSaves.write(active_slot, save)
 
 func load_playtest(slot := -1) -> Error:
@@ -217,11 +265,18 @@ func load_playtest(slot := -1) -> Error:
 		return ERR_INVALID_DATA
 	if profile.get("class_id") not in PLAYABLE_CLASSES or str(profile.get("name", "")).strip_edges().is_empty():
 		return ERR_INVALID_DATA
+	var progress: Variant = save.get_value("game", "progress", {})
+	var saved_vitals: Variant = save.get_value("character", "vitals", {})
+	var saved_inventory: Variant = save.get_value("loot", "inventory", {})
+	if not progress is Dictionary or not saved_vitals is Dictionary or not saved_inventory is Dictionary:
+		return ERR_INVALID_DATA
+	for key in ["achievements", "reputation", "quests", "regions", "checkpoints", "location"]:
+		if not progress.get(key, {}) is Dictionary:
+			return ERR_INVALID_DATA
 	start_new_game(profile)
 	active_slot = slot
-	vitals = save.get_value("character", "vitals", {})
+	vitals = saved_vitals
 	rank_index = clampi(save.get_value("character", "rank", 0), 0, RULES.ranks.size() - 1)
-	var progress: Dictionary = save.get_value("game", "progress", {})
 	achievements = progress.get("achievements", {})
 	reputation = progress.get("reputation", {})
 	quests = progress.get("quests", {})
@@ -231,10 +286,24 @@ func load_playtest(slot := -1) -> Error:
 	location = progress.get("location", {"scene": ARENA, "spawn": ""})
 	world_seed = progress.get("world_seed", 42017)
 	world_day = progress.get("day", 0)
+	day_seconds = progress.get("day_seconds", 0.0)
 	dungeon_completed = progress.get("dungeon_completed", save.get_value("quests", "guardian_depths_completed", false))
 	charm_equipped = progress.get("charm", save.get_value("equipment", "charm", &"") == CHARM.id)
-	loot_inventory.restore(save.get_value("loot", "inventory", {}))
+	loot_inventory.restore(saved_inventory)
+	if version == 1:
+		_import_legacy_regions()
 	return OK
+
+func _import_legacy_regions() -> void:
+	var old_regions := ConfigFile.new()
+	if old_regions.load("user://valedorn_travel.cfg") != OK:
+		return
+	for region in old_regions.get_sections():
+		var snapshot := {}
+		for key in old_regions.get_section_keys(region):
+			snapshot[key] = old_regions.get_value(region, key)
+		regions[region] = snapshot
+		world_day = maxi(world_day, snapshot.get("day", 0))
 
 func resume_character() -> Error:
 	var scene: String = location.get("scene", ARENA)

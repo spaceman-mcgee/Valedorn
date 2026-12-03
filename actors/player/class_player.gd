@@ -100,6 +100,8 @@ func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
         return
     health = maxf(0.0, health - float(amount))
     if health <= 0.0:
+        if GameState.active_player == self:
+            GameState.game_event.emit("death", {})
         health = maximum_health  # Temporary workshop respawn.
         energy.current = energy.maximum
         active_loadout.cancel_action()
@@ -108,6 +110,9 @@ func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
         else:
             global_position = Vector2.ZERO
         energy.changed.emit(energy.current, energy.maximum)
+        dodge_invulnerability_remaining = 1.25
+        if GameState.active_player == self:
+            GameState.game_event.emit("respawn", {})
     queue_redraw()
 
 func heal(amount: float) -> void:

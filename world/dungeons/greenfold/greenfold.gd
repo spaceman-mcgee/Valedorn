@@ -13,6 +13,10 @@ const EXIT_RANGE := 46.0
 
 @export var run_seed: int = 42017
 @export_range(1, 50) var start_layer: int = 1
+@export_range(1, 50) var warden_layer := 5
+@export var warden_health_bonus := 70
+@export var warden_milestone_xp := 1470
+var boss_bar: ProgressBar
 
 var world_loot := ValWorldLoot.new()
 var layer: int
@@ -40,6 +44,9 @@ func _ready() -> void:
 func _load_layer(next_layer: int) -> void:
 	world_loot.clear_drops()
 	checkpoint_chest = null
+	if is_instance_valid(boss_bar):
+		boss_bar.queue_free()
+		boss_bar = null
 	layer = clampi(next_layer, 1, ValGreenfoldRules.MAX_LAYER)
 	if ValGreenfoldRules.is_checkpoint(layer):
 		checkpoint_layer = layer
@@ -66,8 +73,15 @@ func _load_layer(next_layer: int) -> void:
 			enemy.position = room.get_node("EncounterSpawn").global_position
 			ValGreenfoldRules.configure_enemy(enemy, layer)
 			enemy.reward_level = layer
+			var is_warden: bool = layer == warden_layer and cell == layout.exit_cell and not GameState.achievements.has("boss:greenfold_warden")
+			if is_warden:
+				enemy.max_health += warden_health_bonus
+				enemy.attack_damage += 5
+				enemy.modulate = Color("#d6b1ff")
 			enemy.defeated.connect(_on_enemy_defeated.bind(enemy), CONNECT_ONE_SHOT)
 			enemies.add_child(enemy)
+			if is_warden:
+				_bind_warden(enemy)
 		if cell == layout.exit_cell:
 			trail_exit = _add_marker(room, "↓", Color("#ffd889"))
 	if ValGreenfoldRules.is_checkpoint(layer):
@@ -115,6 +129,21 @@ func _loot_position_valid(point: Vector2) -> bool:
 		if Rect2(Vector2(8, 8), Vector2(ValDungeonRoom.SIZE) - Vector2(16, 16)).has_point(local):
 			return true
 	return false
+
+func _bind_warden(enemy: Node2D) -> void:
+	boss_bar = preload("res://ui/HUD/boss_bar.tscn").instantiate()
+	$HUD.add_child(boss_bar)
+	boss_bar.max_value = enemy.max_health
+	boss_bar.value = enemy.health
+	enemy.get_node("HealthBar").value_changed.connect(boss_bar.set_value)
+	enemy.defeated.connect(_warden_defeated, CONNECT_ONE_SHOT)
+
+func _warden_defeated() -> void:
+	boss_bar.hide()
+	if GameState.accomplish("boss", "greenfold_warden", warden_milestone_xp):
+		GameState.add_reputation("greenmere", 7)
+		GameState.add_reputation("world", 7)
+		GameState.autosave()
 
 func _on_enemy_defeated(enemy: Node2D) -> void:
 	var table: ValLootTable = enemy.loot_table if enemy.loot_table != null else ValWorldLoot.ENEMY_TABLE

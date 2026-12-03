@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/greenmere/npc_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scout_rowan"
+display_name = "Scout Rowan"
+greeting = "The road is open, but the forest has been restless. Can you investigate?"
+trusted_greeting = "Greenmere remembers what you did. You can have the local rate on supplies."
+quest_ids = Array[String](["woodland_watch", "road_patrol"])

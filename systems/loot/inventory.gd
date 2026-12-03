@@ -2,6 +2,7 @@ class_name ValLootInventory
 extends RefCounted
 
 signal changed
+signal item_collected(item: Dictionary)
 var gold := 0
 var capacity := 24
 var items: Array[Dictionary] = []
@@ -28,6 +29,7 @@ func add(item: Dictionary) -> bool:
 			return false
 	claimed[item.uid] = true
 	changed.emit()
+	item_collected.emit(item)
 	return true
 
 func index_of(uid: String) -> int:
@@ -36,13 +38,13 @@ func index_of(uid: String) -> int:
 			return index
 	return -1
 
-func equip(uid: String, player_class: String) -> bool:
+func equip(uid: String, player_class: String, level := 1) -> bool:
 	var index := index_of(uid)
 	if index < 0 or items[index].kind != "equipment":
 		return false
 	var item := items[index]
 	var definition: Dictionary = ValLootService.CATALOG.equipment.get(item.id, {})
-	if definition.is_empty() or (not definition.classes.is_empty() and player_class not in definition.classes):
+	if definition.is_empty() or level < definition.get("minimum_level", 1) or (not definition.classes.is_empty() and player_class not in definition.classes):
 		return false
 	equipped[definition.slot] = uid
 	changed.emit()
@@ -65,12 +67,28 @@ func equipment_for(player_class: String) -> Array[Dictionary]:
 
 func sell(uid: String) -> bool:
 	var index := index_of(uid)
-	if index < 0 or items[index].kind != "equipment" or items[index].protected or uid in equipped.values():
+	if index < 0 or items[index].kind != "equipment" or items[index].protected or items[index].get("locked", false) or uid in equipped.values():
 		return false
 	gold += maxi(1, ValLootService.CATALOG.rarity(items[index].rarity).get("cost", 7) / 2)
 	items.remove_at(index)
 	changed.emit()
 	return true
+
+func toggle_lock(uid: String) -> void:
+	var index := index_of(uid)
+	if index >= 0:
+		items[index]["locked"] = not items[index].get("locked", false)
+		changed.emit()
+
+func consume_one(id: String) -> bool:
+	for index in items.size():
+		if items[index].get("id") == id and items[index].kind == "consumable":
+			items[index].amount -= 1
+			if items[index].amount <= 0:
+				items.remove_at(index)
+			changed.emit()
+			return true
+	return false
 
 func snapshot() -> Dictionary:
 	return {"gold": gold, "items": items, "equipped": equipped, "claimed": claimed}.duplicate(true)

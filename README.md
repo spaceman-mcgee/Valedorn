@@ -16,7 +16,7 @@ Import `project.godot` in Godot 4.7, then press **F5 → New Game**. Enter a nam
 | F5 | Save the character, quest completion, and equipped charm in the dungeon |
 | Esc | Return to the main menu from the dungeon |
 
-The combat arena uses placeholder visuals for Ranger, Magister, and Hierophant. Appearance choices are recorded in the session. Class swaps create a fresh test character.
+The combat arena uses placeholder visuals for Ranger, Magister, and Hierophant. Appearance choices are recorded in the session. Debug class swaps retain character progression.
 
 Open `tests/class_lab/ui/class_select.tscn` for the class lab, `tests/combat_lab/training_ground.tscn` for the combat lab, or `scenes/main.tscn` for the original Greenmere adventure. Press F6 to run the open scene. The older prototype has its own controls and save file, documented in `tests/README.md`.
 
@@ -52,3 +52,7 @@ Run `godot --headless --script tests/smoke/travel.gd` after importing, using a f
 ## Fateknots and Loose Ends
 
 Press **E** at the arena supply chest to start with a Fateknot and gold. Walk over drops, press **I** for inventory, and press **F10** from the arena to visit Merriwick at Loose Ends. Greenfold and Greenmere Road also drop Woodland loot. See the [Fateknot playtest and authoring guide](tests/FATEKNOTS.md).
+
+## Early-game vertical slice
+
+Begin a new character to create a separate save slot and receive a class starter. Press **F9** from the arena for Greenmere and speak to Scout Rowan. Follow the road to Greenfold and challenge the Warden on layer five. **J** opens the quest journal, **M** maps Greenmere Road, **Q** uses a tonic, and **P** opens pause/settings. [Local playtest and authoring guide](tests/VERTICAL_SLICE.md)

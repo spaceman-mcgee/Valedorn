@@ -16,11 +16,12 @@ func _ready() -> void:
 	z_index = 4
 	var tier := ValLootService.CATALOG.rarity(item.get("rarity", ""))
 	tint = Color(tier.get("color", "#f3d482"))
-	visual = tier.get("visual", 0)
+	visual = 0 if GameState.preferences.values.reduced_effects else tier.get("visual", 0)
 	var sound: Variant = tier.get("drop_sound")
 	if sound is AudioStream:
 		var audio := AudioStreamPlayer2D.new()
 		audio.stream = sound
+		audio.bus = &"Effects"
 		add_child(audio)
 		audio.play()
 
