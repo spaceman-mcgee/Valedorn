@@ -16,9 +16,9 @@ func _ready() -> void:
 
 func _paint_sample(layer: TileMapLayer, palette: TileSet) -> void:
 	var mask := {}
-	ValGroundPainter.fill_rect(mask, Rect2i(0, 0, 24, 15), 0)
-	ValGroundPainter.fill_rect(mask, Rect2i(2, 6, 20, 3), 1)
-	ValGroundPainter.fill_rect(mask, Rect2i(9, 2, 3, 11), 1)
-	ValGroundPainter.fill_rect(mask, Rect2i(16, 8, 3, 5), 1)
-	ValGroundPainter.fill_rect(mask, Rect2i(3, 10, 5, 3), 1)
+	ValGroundPainter.fill_rect(mask, Rect2i(0, 0, 12, 7), 0)
+	ValGroundPainter.fill_rect(mask, Rect2i(1, 3, 10, 2), 1)
+	ValGroundPainter.fill_rect(mask, Rect2i(4, 1, 2, 5), 1)
+	ValGroundPainter.fill_rect(mask, Rect2i(8, 4, 2, 2), 1)
+	ValGroundPainter.fill_rect(mask, Rect2i(1, 5, 3, 2), 1)
 	layer.paint(palette, mask, 7)

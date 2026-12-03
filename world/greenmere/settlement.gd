@@ -111,13 +111,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _paint_greenmere() -> void:
 	var lawn := {}
-	ValGroundPainter.fill_rect(lawn, Rect2i(-23, -14, 46, 28), 0)
+	ValGroundPainter.fill_rect(lawn, Rect2i(-12, -7, 24, 14), 0)
 	var plaza := {}
-	ValGroundPainter.fill_rect(plaza, Rect2i(-9, -5, 18, 10), 1)
-	ValGroundPainter.fill_rect(plaza, Rect2i(-12, -2, 24, 4), 1)
-	ValGroundPainter.fill_rect(plaza, Rect2i(-2, 5, 4, 3), 1)
-	ValGroundPainter.fill_rect(lawn, Rect2i(12, -1, 11, 2), 1)
-	ValGroundPainter.fill_rect(lawn, Rect2i(-2, 8, 4, 6), 1)
+	ValGroundPainter.fill_rect(plaza, Rect2i(-5, -3, 10, 6), 1)
+	ValGroundPainter.fill_rect(plaza, Rect2i(-6, -1, 12, 2), 1)
+	ValGroundPainter.fill_rect(plaza, Rect2i(-1, 3, 2, 1), 1)
+	ValGroundPainter.fill_rect(lawn, Rect2i(6, -1, 6, 2), 1)
+	ValGroundPainter.fill_rect(lawn, Rect2i(-1, 4, 2, 3), 1)
 	for cell in plaza:
 		lawn.erase(cell)
 	var grass := ValGroundPainter.new()
