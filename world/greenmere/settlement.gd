@@ -1,6 +1,8 @@
 extends Node2D
 
 const PLAYER = preload("res://world/class_entry/class_entry.tscn")
+@export var dirt_palette: TileSet = preload("res://assets/tiles/greenmere/grass_dirt.tres")
+@export var cobble_palette: TileSet = preload("res://assets/tiles/greenmere/grass_cobblestone.tres")
 @export var npc: ValNpcProfile
 @export var interaction_range := 65.0
 var player_entry: Node2D
@@ -8,6 +10,7 @@ var dialog: AcceptDialog
 var actions: VBoxContainer
 
 func _ready() -> void:
+	_paint_greenmere()
 	player_entry = PLAYER.instantiate()
 	var markers := {"road": $Road, "loom": $Loom}
 	var spawn: Marker2D = markers.get(GameState.location.get("spawn"), $Arrival)
@@ -104,3 +107,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		GameState.travel_to(GameState.TRAVEL, "A")
 	elif _near($Loom):
 		GameState.travel_to(GameState.SHOP)
+
+
+func _paint_greenmere() -> void:
+	var lawn := {}
+	ValGroundPainter.fill_rect(lawn, Rect2i(-23, -14, 46, 28), 0)
+	var plaza := {}
+	ValGroundPainter.fill_rect(plaza, Rect2i(-9, -5, 18, 10), 1)
+	ValGroundPainter.fill_rect(plaza, Rect2i(-12, -2, 24, 4), 1)
+	ValGroundPainter.fill_rect(plaza, Rect2i(-2, 5, 4, 3), 1)
+	ValGroundPainter.fill_rect(lawn, Rect2i(12, -1, 11, 2), 1)
+	ValGroundPainter.fill_rect(lawn, Rect2i(-2, 8, 4, 6), 1)
+	for cell in plaza:
+		lawn.erase(cell)
+	var grass := ValGroundPainter.new()
+	var stone := ValGroundPainter.new()
+	for layer in [grass, stone]:
+		layer.z_index = -2
+		add_child(layer)
+	$Square.z_index = -3
+	grass.paint(dirt_palette, lawn, 7)
+	stone.paint(cobble_palette, plaza, 7)

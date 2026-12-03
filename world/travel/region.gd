@@ -29,6 +29,7 @@ var world_loot := ValWorldLoot.new()
 var overlay := 0
 var debug_open := false
 var atlas_layer: TileMapLayer
+var ground_layer: ValGroundPainter
 var scan_timer := 0.0
 
 @onready var features: Node2D = $Features
@@ -108,6 +109,7 @@ func _build_geography() -> void:
 	for cell in road:
 		protected[cell] = true
 	generator.build(profile, state.seed_value, road, protected, authored_blocks)
+	_paint_ground()
 	if profile.tile_set != null:
 		if atlas_layer == null:
 			atlas_layer = TileMapLayer.new()
@@ -133,6 +135,26 @@ func _build_geography() -> void:
 	permanent = generator.placements(profile, state.seed_value, 0, true, [])
 	_build_population()
 	queue_redraw()
+
+func _paint_ground() -> void:
+	if profile.ground_palette == null:
+		return
+	if ground_layer == null:
+		ground_layer = ValGroundPainter.new()
+		ground_layer.name = "GroundArt"
+		ground_layer.show_behind_parent = true
+		add_child(ground_layer)
+	var subdivisions := CELL / profile.ground_palette.tile_size.x
+	var size := Vector2i.ONE * subdivisions
+	var surfaces := {}
+	for cell: Vector2i in generator.terrain:
+		if not generator.terrain[cell].blocked:
+			ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
+	for cell: Vector2i in verge:
+		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
+	for cell in road:
+		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 1)
+	ground_layer.paint(profile.ground_palette, surfaces, state.seed_value)
 
 func _add_collision(center: Vector2, dimensions: Vector2) -> void:
 	var shape := RectangleShape2D.new()
@@ -359,12 +381,13 @@ func cell_center(cell: Vector2i) -> Vector2:
 func _draw() -> void:
 	for cell in generator.terrain:
 		var type: ValTravelTerrain = generator.terrain[cell]
-		if type.texture != null and (atlas_layer == null or type.atlas_source_id < 0):
+		if (ground_layer == null or type.blocked) and type.texture != null and (atlas_layer == null or type.atlas_source_id < 0):
 			draw_texture_rect(type.texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
-	for cell in verge:
-		draw_texture_rect(profile.roadside_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
-	for cell in road:
-		draw_texture_rect(profile.road_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
+	if ground_layer == null:
+		for cell in verge:
+			draw_texture_rect(profile.roadside_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
+		for cell in road:
+			draw_texture_rect(profile.road_texture, Rect2(Vector2(cell * CELL), Vector2(CELL, CELL)), false)
 	match overlay:
 		1:
 			for cell in verge:

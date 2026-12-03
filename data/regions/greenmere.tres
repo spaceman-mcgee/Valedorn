@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ValRegionalProfile" format=3]
 
+[ext_resource type="TileSet" path="res://assets/tiles/greenmere/grass_dirt.tres" id="ground"]
 [ext_resource type="Script" path="res://world/travel/regional_profile.gd" id="1"]
 [ext_resource type="Script" path="res://world/travel/spawn_rule.gd" id="2"]
 [ext_resource type="Script" path="res://world/travel/terrain_type.gd" id="3"]
@@ -204,6 +205,7 @@ blocked = true
 script = ExtResource("1")
 region_id = &"greenmere_road"
 region_name = "Greenmere road"
+ground_palette = ExtResource("ground")
 edge_terrain = SubResource("terrain_grass")
 terrain = Array[ExtResource("3")]([SubResource("terrain_water"), SubResource("terrain_grass"), SubResource("terrain_forest_floor"), SubResource("terrain_forest_floor2"), SubResource("terrain_stone")])
 spawn_rules = Array[ExtResource("2")]([SubResource("ruin"), SubResource("unique"), SubResource("chamber"), SubResource("pine"), SubResource("rock"), SubResource("rare"), SubResource("enemy"), SubResource("herbs"), SubResource("chest"), SubResource("camp")])

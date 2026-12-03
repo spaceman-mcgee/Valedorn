@@ -11,6 +11,7 @@ const FLOOR_TEXTURES: Array[Texture2D] = [
 const TREE = preload("res://assets/tiles/tree.png")
 const EXIT_RANGE := 46.0
 
+@export var ground_palette: TileSet = preload("res://assets/tiles/greenmere/grass_dirt.tres")
 @export var run_seed: int = 42017
 @export_range(1, 50) var start_layer: int = 1
 @export_range(1, 50) var warden_layer := 5
@@ -63,7 +64,7 @@ func _load_layer(next_layer: int) -> void:
 		var room := ROOM.instantiate() as ValDungeonRoom
 		room.position = Vector2(cell * ValDungeonRoom.SIZE)
 		room.build(layout.doors_at(cell), FLOOR_TEXTURES, Color("#233d2d"),
-			hash([run_seed, layer, cell]))
+			hash([run_seed, layer, cell]), ground_palette)
 		rooms.add_child(room)
 		_add_forest_art(room)
 		if cell == Vector2i.ZERO:
