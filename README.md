@@ -55,7 +55,7 @@ Press **E** at the arena supply chest to start with a Fateknot and gold. Walk ov
 
 ## Early-game vertical slice
 
-Begin a new character to create a separate save slot and receive a class starter. Press **F9** from the arena for Greenmere and speak to Scout Rowan. Follow the road to Greenfold and challenge the Warden on layer five. **J** opens the quest journal, **M** maps Greenmere Road, **Q** uses a tonic, and **P** opens pause/settings. [Local playtest and authoring guide](tests/VERTICAL_SLICE.md)
+Begin a new character to create a separate save slot and receive a class starter. Walk north from Greenmere Approach into town and speak to Scout Rowan. Follow the road to Greenfold and challenge the Warden on layer five. **J** opens the quest journal, **M** maps Greenmere Road, **Q** uses a tonic, and **P** opens pause/settings. [Local playtest and authoring guide](tests/VERTICAL_SLICE.md)
 
 ## Environment TileSet showcase
 

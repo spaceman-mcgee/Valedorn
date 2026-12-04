@@ -53,4 +53,4 @@ func _on_begin_pressed() -> void:
 	if result != OK:
 		error_label.text = "Could not create a save slot."
 		return
-	GameState.travel_to(GameState.ARENA)
+	GameState.resume_character()

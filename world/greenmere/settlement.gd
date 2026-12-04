@@ -9,11 +9,14 @@ var actions: VBoxContainer
 
 func _ready() -> void:
 	player_entry = PLAYER.instantiate()
-	var markers := {"road": $Road, "loom": $Loom}
+	var markers := {"road": $RoadReturn, "loom": $LoomReturn, "south": $SouthReturn}
 	var spawn: Marker2D = markers.get(GameState.location.get("spawn"), $Arrival)
 	player_entry.position = spawn.position
 	player_entry.player_changed.connect($HUD.bind_player)
 	add_child(player_entry)
+	ValWalkExit.add_exit(self, Vector2(360, 0), Vector2(16, 132), GameState.TRAVEL, "A")
+	ValWalkExit.add_exit(self, Vector2(0, 216), Vector2(124, 16), GameState.APPROACH, "town")
+	ValWalkExit.add_exit(self, Vector2(-169, -15), Vector2(48, 24), GameState.SHOP, "greenmere")
 	dialog = AcceptDialog.new()
 	dialog.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
 	dialog.min_size = Vector2i(470, 280)
@@ -27,11 +30,11 @@ func _process(_delta: float) -> void:
 	if _near($Scout):
 		$HUD/Notice.text = "E · Speak with " + npc.display_name
 	elif _near($Road):
-		$HUD/Notice.text = "E · Leave for Greenmere Road"
+		$HUD/Notice.text = "Follow the road east to leave Greenmere"
 	elif _near($Loom):
-		$HUD/Notice.text = "E · Visit Loose Ends"
+		$HUD/Notice.text = "Walk up to the Loose Ends door"
 	else:
-		$HUD/Notice.text = "Greenmere · Follow signs to Scout Rowan, the road, or Loose Ends"
+		$HUD/Notice.text = "Greenmere · East to the woodland road · South to the approach"
 
 func _near(point: Node2D) -> bool:
 	return player_entry.active_player.global_position.distance_to(point.global_position) <= interaction_range
@@ -100,7 +103,3 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if _near($Scout):
 		GameState.game_event.emit("speak", {"id": npc.id})
 		_show_dialog()
-	elif _near($Road):
-		GameState.travel_to(GameState.TRAVEL, "A")
-	elif _near($Loom):
-		GameState.travel_to(GameState.SHOP)

@@ -10,6 +10,9 @@ const GATE := "res://world/game_world/game_world.tscn"
 @export_multiline var authored_mask: String
 @export_file("*.tscn") var gate_a_destination: String = GATE
 @export_file("*.tscn") var gate_b_destination: String = GATE
+@export var gate_a_arrival := ""
+@export var gate_b_arrival := ""
+@export var gate_b_resume_checkpoint := false
 @export var enable_debug_tools := false
 
 var state := ValTravelState.new()
@@ -59,6 +62,9 @@ func _ready() -> void:
 	entry.position = cell_center(gates[1 if GameState.location.get("spawn") == "B" else 0])
 	entry.player_changed.connect($HUD.bind_player)
 	add_child(entry)
+	ValWalkExit.add_exit(self, cell_center(gates[0]) - Vector2(32, 0), Vector2(16, 32), gate_a_destination, gate_a_arrival)
+	ValWalkExit.add_exit(self, cell_center(gates[1]) + Vector2(32, 0), Vector2(16, 32), gate_b_destination,
+		gate_b_arrival, gate_b_resume_checkpoint)
 	GameState.accomplish("discover", String(profile.region_id), 21)
 	notice.text = profile.region_name + "   •   E: interact   •   M: local map   •   Esc: arena"
 	_refresh_debug()
@@ -331,14 +337,7 @@ func _interact() -> void:
 			closest.queue_free()
 		_refresh_debug()
 		return
-	for index in gates.size():
-		if origin.distance_to(to_global(cell_center(gates[index]))) <= 48.0:
-			if GameState.active_slot >= 0:
-				GameState.travel_to(GameState.SETTLEMENT, "road") if index == 0 else GameState.travel_to(GameState.GREENFOLD, "forest_gate", true)
-			else:
-				GameState.travel_to(gate_a_destination if index == 0 else gate_b_destination)
-			return
-	notice.text = "Move closer to a chest, resource, landmark, or road gate."
+	notice.text = "E: interact with nearby objects · Walk through road exits to travel"
 
 func _table(record: Dictionary) -> ValLootTable:
 	var rule: ValTravelSpawnRule = record.rule

@@ -9,6 +9,8 @@
 [ext_resource type="TileSet" path="res://assets/tiles/greenmere/terrain_test_grass_dirt.tres" id="6_ground"]
 [ext_resource type="TileSet" path="res://assets/tiles/greenmere/grass_cobblestone.tres" id="7_stone"]
 
+[ext_resource type="Script" path="res://world/greenmere/tree_boundary.gd" id="8_trees"]
+
 [node name="Greenmere" type="Node2D"]
 script = ExtResource("1")
 npc = ExtResource("2")
@@ -29,7 +31,7 @@ offset_top = 1.0
 text = "Scout Rowan"
 
 [node name="Road" type="Marker2D" parent="."]
-position = Vector2(172, 0)
+position = Vector2(308, 0)
 
 [node name="Sign" type="Label" parent="Road"]
 offset_left = -48.0
@@ -47,6 +49,19 @@ texture = ExtResource("5")
 offset_left = -52.0
 offset_top = 8.0
 text = "Loose Ends"
+
+[node name="RoadReturn" type="Marker2D" parent="."]
+position = Vector2(301, 0)
+
+[node name="LoomReturn" type="Marker2D" parent="."]
+position = Vector2(-169, 51)
+
+[node name="SouthReturn" type="Marker2D" parent="."]
+position = Vector2(0, 155)
+
+[node name="Trees" type="StaticBody2D" parent="."]
+script = ExtResource("8_trees")
+rows = Array[Rect2]([Rect2(-384, -224, 768, 32), Rect2(-384, -224, 32, 464), Rect2(352, -224, 32, 158), Rect2(352, 66, 32, 174), Rect2(-384, 208, 322, 32), Rect2(62, 208, 322, 32)])
 
 [node name="HUD" parent="." instance=ExtResource("3")]
 

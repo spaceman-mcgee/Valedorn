@@ -9,6 +9,7 @@ const CLASS_DESCRIPTIONS := {
 	"Magister": "Arcane caster • elemental magic, Fireball, Blink",
 	"Hierophant": "Spiritual fighter • wards, healing, radiant attacks"
 }
+const APPROACH := "res://world/greenmere/approach.tscn"
 const ARENA := "res://world/game_world/game_world.tscn"
 const GREENFOLD := "res://world/dungeons/greenfold/greenfold.tscn"
 const TRAVEL := "res://world/travel/greenmere/greenmere_road.tscn"
@@ -87,6 +88,7 @@ func start_new_game(data: Dictionary) -> void:
 func create_character(data: Dictionary) -> Error:
 	start_new_game(data)
 	active_slot = ValCharacterSaves.next_slot()
+	location = {"scene": APPROACH, "spawn": ""}
 	_grant_starting_weapon()
 	return save_playtest()
 

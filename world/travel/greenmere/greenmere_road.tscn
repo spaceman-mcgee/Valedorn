@@ -11,6 +11,11 @@
 script = ExtResource("1")
 profile = ExtResource("2")
 enable_debug_tools = true
+gate_a_destination = "res://world/greenmere/greenmere.tscn"
+gate_b_destination = "res://world/dungeons/greenfold/greenfold.tscn"
+gate_a_arrival = "road"
+gate_b_arrival = "forest_gate"
+gate_b_resume_checkpoint = true
 authored_mask = "..............................................
 ..............................................
 ..............................................
