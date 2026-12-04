@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/loot/inventory_panel.tscn" id="fate_ui"]
+[ext_resource type="Script" path="res://world/dungeons/greenfold/greenfold.gd" id="1"]
+[ext_resource type="PackedScene" path="res://ui/HUD/hud.tscn" id="2"]
+
+[node name="Greenfold" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="Actors" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="HUD" parent="." instance=ExtResource("2")]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+mouse_filter = 2
+
+[node name="Enemies" type="Node2D" parent="Actors"]
+y_sort_enabled = true
+
+[node name="LootInventory" parent="." instance=ExtResource("fate_ui")]

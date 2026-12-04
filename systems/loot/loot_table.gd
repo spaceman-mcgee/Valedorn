@@ -1,0 +1,15 @@
+class_name ValLootTable
+extends Resource
+
+@export var pool_id := "woodland"
+@export var knot_title := "Woodland"
+@export var drop_chance := Vector2i(5, 7)
+@export var rolls := 2
+@export var knot_chance := Vector2i(4, 7)
+@export var perfect_chance := Vector2i(1, 343)
+@export var allow_perfect := true
+@export var protect_generated_equipment := false
+@export var manual_pickup := false
+@export var pickup_radius := 28.0
+## Each entry has kind and weight. Ordinary items also have id, name and amount.
+@export var entries: Array[Dictionary]

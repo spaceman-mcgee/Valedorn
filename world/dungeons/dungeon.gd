@@ -52,7 +52,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
-			get_tree().change_scene_to_file("res://ui/menus/main_menu.tscn")
+			GameState.travel_to(GameState.MENU)
 		KEY_E:
 			if remaining_guardians == 0:
 				GameState.charm_equipped = not GameState.charm_equipped

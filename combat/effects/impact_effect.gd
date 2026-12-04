@@ -29,6 +29,7 @@ func begin(amount: int, color: Color = Color.YELLOW) -> void:
 	)
 
 	add_child(damage_label)
+	damage_label.visible = GameState.preferences.values.damage_numbers
 	set_process(true)
 	queue_redraw()
 
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if elapsed > 0.16:
+	if elapsed > 0.16 or GameState.preferences.values.reduced_effects:
 		return
 
 	var fade := 1.0 - elapsed / 0.16

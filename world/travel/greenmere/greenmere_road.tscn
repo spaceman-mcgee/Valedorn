@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/loot/inventory_panel.tscn" id="fate_ui"]
+[ext_resource type="Script" path="res://world/travel/region.gd" id="1"]
+[ext_resource type="Resource" path="res://data/regions/greenmere.tres" id="2"]
+[ext_resource type="PackedScene" path="res://ui/HUD/hud.tscn" id="3"]
+[ext_resource type="Texture2D" path="res://assets/props/pine.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/props/sign.png" id="5"]
+
+[node name="GreenmereRoad" type="Node2D"]
+script = ExtResource("1")
+profile = ExtResource("2")
+enable_debug_tools = true
+authored_mask = "..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+.......++++X+++++++...........................
+.......+##########+...........................
+.......+#++++++++#+..............++++++X++++++
+.......+#+......+#+..............+##########B+
+++++X+++#+......+#+..............+#+++++++++++
++A#######+......+#+..............+#+..........
+++++++++++......+#++++++++++.....+#+..........
+................+##########+.....+#+..........
+................++++X+++++#+++++++#+..........
+.........................+#########+..........
+.........................+++++X+++++..........
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+..............................................
+.............................................."
+
+[node name="TerrainCollision" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Authored" type="Node2D" parent="."]
+
+[node name="Features" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="HUD" parent="." instance=ExtResource("3")]
+
+[node name="Notice" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+mouse_filter = 2
+
+[node name="Debug" type="Label" parent="HUD"]
+visible = false
+offset_left = 16.0
+offset_top = 42.0
+mouse_filter = 2
+
+[node name="Pine0" type="Sprite2D" parent="Authored"]
+position = Vector2(144, 458)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4")
+
+[node name="Pine1" type="Sprite2D" parent="Authored"]
+position = Vector2(368, 330)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4")
+
+[node name="Pine2" type="Sprite2D" parent="Authored"]
+position = Vector2(656, 586)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4")
+
+[node name="Pine3" type="Sprite2D" parent="Authored"]
+position = Vector2(976, 650)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4")
+
+[node name="Pine4" type="Sprite2D" parent="Authored"]
+position = Vector2(1264, 394)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("4")
+
+[node name="GreenmereGate" type="Label" parent="Authored"]
+offset_left = -6.0
+offset_top = 455.0
+text = "Greenmere Gate"
+mouse_filter = 2
+
+[node name="GreenmereGateSign" type="Sprite2D" parent="Authored"]
+position = Vector2(48, 481)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("5")
+
+[node name="WoodlandGate" type="Label" parent="Authored"]
+offset_left = 1370.0
+offset_top = 391.0
+text = "Woodland Gate"
+mouse_filter = 2
+
+[node name="WoodlandGateSign" type="Sprite2D" parent="Authored"]
+position = Vector2(1424, 417)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("5")
+
+[node name="OldLanternCrossing" type="Label" parent="Authored"]
+offset_left = 794.0
+offset_top = 519.0
+text = "Old Lantern Crossing"
+mouse_filter = 2
+
+[node name="OldLanternCrossingSign" type="Sprite2D" parent="Authored"]
+position = Vector2(848, 545)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("5")
+
+[node name="LootInventory" parent="." instance=ExtResource("fate_ui")]

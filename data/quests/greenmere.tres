@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/quests/quest_book.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definitions = {
+"woodland_watch": {
+"name": "Woodland Watch",
+"category": "Main",
+"description": "Scout the Greenmere road and clear the Warden's watch on layer 5.",
+"giver": "Scout Rowan",
+"location": "Greenmere and Greenfold",
+"recommended_level": 1,
+"objectives": [
+{"event": "discover", "id": "greenmere_road", "text": "Find Greenmere Road"},
+{"event": "boss", "id": "greenfold_warden", "text": "Defeat the Warden on Greenfold layer 5"}],
+"rewards": {"xp": 343, "gold": 35, "reputation": {"greenmere": 14, "world": 7}}
+},
+"road_patrol": {
+"name": "Road Patrol",
+"category": "Side",
+"description": "Drive back the Hobgoblins threatening the road.",
+"giver": "Scout Rowan",
+"location": "Woodland routes",
+"recommended_level": 1,
+"objectives": [{"event": "enemy", "id": "hobgoblin", "count": 3, "text": "Defeat Hobgoblins"}],
+"rewards": {"xp": 70, "gold": 14, "reputation": {"greenmere": 7}}
+}
+}

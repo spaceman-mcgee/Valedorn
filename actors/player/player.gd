@@ -523,12 +523,16 @@ func take_damage(
 	print("Player HP: ", health, "/", max_health)
 
 	if health <= 0:
+		if GameState.active_player == self:
+			GameState.game_event.emit("death", {})
 		print("Player defeated! Respawning...")
 
 		health = max_health
 		global_position = spawn_position
 		knockback_velocity = Vector2.ZERO
 		invulnerability_timer = 1.25
+		if GameState.active_player == self:
+			GameState.game_event.emit("respawn", {})
 
 	queue_redraw()
 

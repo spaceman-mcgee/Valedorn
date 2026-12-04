@@ -52,6 +52,7 @@ func spawn_class(requested: String) -> void:
 		new_player.call("configure_class", requested)
 
 	if active_player != null and is_instance_valid(active_player):
+		GameState.capture_player()
 		active_player.remove_from_group("player")
 		remove_child(active_player)
 		active_player.queue_free()
@@ -60,6 +61,7 @@ func spawn_class(requested: String) -> void:
 	new_player.position = Vector2.ZERO
 	active_player = new_player
 	active_class = requested
+	GameState.active_equipment_class = requested
 
 	if new_player.has_method("apply_character_setup"):
 		var setup := character_data.duplicate(true)
@@ -69,10 +71,22 @@ func spawn_class(requested: String) -> void:
 	var camera: Camera2D = new_player.get_node_or_null("Camera2D") as Camera2D
 	if camera != null:
 		camera.make_current()
+	GameState.bind_player(new_player)
 	player_changed.emit(new_player)
 
+## Move the existing actor and update both player implementations' respawn anchors.
+func move_to_spawn(spawn: Vector2) -> void:
+	global_position = spawn
+	if is_instance_valid(active_player):
+		active_player.position = Vector2.ZERO
+		if "spawn_position" in active_player:
+			active_player.set("spawn_position", spawn)
+		var camera := active_player.get_node_or_null("Camera2D") as Camera2D
+		if camera != null:
+			camera.reset_smoothing()
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not enable_debug_switching or not event is InputEventKey:
+	if not OS.is_debug_build() or not enable_debug_switching or not event is InputEventKey:
 		return
 	if not event.pressed or event.echo:
 		return

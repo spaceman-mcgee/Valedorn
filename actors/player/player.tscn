@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://bge2iwsq11bp1" path="res://actors/player/player.gd" id="1_ilk7j"]
 [ext_resource type="Texture2D" uid="uid://c05tcp2oea8xs" path="res://assets/characters/warrior/warrior_walk.png" id="4_6p1w3"]
 [ext_resource type="Texture2D" uid="uid://btvpqgb7x6vb6" path="res://assets/characters/warrior/warrior_roll.png" id="4_lsqbn"]
-[ext_resource type="Script" uid="uid://cuelbm80knww2" path="res://actors/player/possibly not needed/progression.gd" id="5_6p1w3"]
+[ext_resource type="Script" path="res://actors/player/components/progression.gd" id="5_6p1w3"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vjxd3"]
 
