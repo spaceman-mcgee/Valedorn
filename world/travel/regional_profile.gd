@@ -7,6 +7,9 @@ extends Resource
 @export var roadside_texture: Texture2D = preload("res://assets/tiles/grass.png")
 @export var tile_set: TileSet
 @export var ground_palette: TileSet
+@export var ground_terrain_set := 0
+@export var grass_terrain := 0
+@export var path_terrain := 1
 @export var default_seed := 7007
 @export var bounds := Rect2i(0, 0, 46, 30)
 @export var terrain: Array[ValTravelTerrain]

@@ -29,7 +29,7 @@ var world_loot := ValWorldLoot.new()
 var overlay := 0
 var debug_open := false
 var atlas_layer: TileMapLayer
-var ground_layer: ValGroundPainter
+var ground_layer: ValCornerGround
 var scan_timer := 0.0
 
 @onready var features: Node2D = $Features
@@ -139,22 +139,24 @@ func _build_geography() -> void:
 func _paint_ground() -> void:
 	if profile.ground_palette == null:
 		return
+	if Vector2i.ONE * CELL != profile.ground_palette.tile_size:
+		push_error("Travel ground palette size must match the region's logical cell size.")
+		return
 	if ground_layer == null:
-		ground_layer = ValGroundPainter.new()
+		ground_layer = ValCornerGround.new()
 		ground_layer.name = "GroundArt"
 		ground_layer.show_behind_parent = true
 		add_child(ground_layer)
-	var subdivisions := CELL / profile.ground_palette.tile_size.x
-	var size := Vector2i.ONE * subdivisions
+	# The whole region shares one grass underlay. Blocking terrain draws above it.
+	# Road visuals depend only on the authored mask, never on the wilderness seed.
 	var surfaces := {}
-	for cell: Vector2i in generator.terrain:
-		if not generator.terrain[cell].blocked:
-			ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
-	for cell: Vector2i in verge:
-		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
-	for cell in road:
-		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 1)
-	ground_layer.paint(profile.ground_palette, surfaces, state.seed_value)
+	ValGroundPainter.fill_rect(surfaces, profile.bounds, 0)
+	for cell: Vector2i in road:
+		surfaces[cell] = 1
+	if not ground_layer.paint(profile.ground_palette, surfaces, profile.ground_terrain_set,
+			profile.grass_terrain, profile.path_terrain):
+		ground_layer.queue_free()
+		ground_layer = null
 
 func _add_collision(center: Vector2, dimensions: Vector2) -> void:
 	var shape := RectangleShape2D.new()

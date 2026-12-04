@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ValRegionalProfile" format=3]
 
-[ext_resource type="TileSet" path="res://assets/tiles/greenmere/grass_dirt.tres" id="ground"]
+[ext_resource type="TileSet" path="res://assets/tiles/greenmere/terrain_test_grass_dirt.tres" id="ground"]
 [ext_resource type="Script" path="res://world/travel/regional_profile.gd" id="1"]
 [ext_resource type="Script" path="res://world/travel/spawn_rule.gd" id="2"]
 [ext_resource type="Script" path="res://world/travel/terrain_type.gd" id="3"]

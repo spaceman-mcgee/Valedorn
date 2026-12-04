@@ -5,13 +5,17 @@
 [ext_resource type="Texture2D" path="res://assets/tiles/greenmere/grass.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/tiles/greenmere/blockstreet.png" id="4"]
 
+[ext_resource type="Script" path="res://world/terrain/corner_ground.gd" id="5"]
+
 [node name="TerrainShowcase" type="Node2D"]
 script = ExtResource("1")
 texture_filter = 1
 
-[node name="Dirt" type="TileMapLayer" parent="."]
+[node name="DirtPreview" type="Node2D" parent="."]
 position = Vector2(30, 64)
-script = ExtResource("2")
+
+[node name="Dirt" type="TileMapLayer" parent="DirtPreview"]
+script = ExtResource("5")
 
 [node name="Cobblestone" type="TileMapLayer" parent="."]
 position = Vector2(470, 64)
