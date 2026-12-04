@@ -67,12 +67,39 @@ func equipment_for(player_class: String) -> Array[Dictionary]:
 
 func sell(uid: String) -> bool:
 	var index := index_of(uid)
-	if index < 0 or items[index].kind != "equipment" or items[index].protected or items[index].get("locked", false) or uid in equipped.values():
+	if index < 0:
 		return false
-	gold += maxi(1, ValLootService.CATALOG.rarity(items[index].rarity).get("cost", 7) / 2)
+	var price := _sale_price(items[index])
+	if price == 0:
+		return false
+	gold += price
 	items.remove_at(index)
 	changed.emit()
 	return true
+
+func sale_quote() -> Dictionary:
+	var prices := {}
+	for item in items:
+		var price := _sale_price(item)
+		if price > 0:
+			prices[item.uid] = price
+	return prices
+
+func sell_all(quoted_prices: Dictionary) -> bool:
+	if quoted_prices.is_empty() or quoted_prices != sale_quote():
+		return false
+	for index in range(items.size() - 1, -1, -1):
+		var uid: String = items[index].uid
+		if quoted_prices.has(uid):
+			gold += int(quoted_prices[uid])
+			items.remove_at(index)
+	changed.emit()
+	return true
+
+func _sale_price(item: Dictionary) -> int:
+	if item.kind != "equipment" or item.get("protected", false) or item.get("locked", false) or item.uid in equipped.values():
+		return 0
+	return maxi(1, ValLootService.CATALOG.rarity(item.rarity).get("cost", 7) / 2)
 
 func toggle_lock(uid: String) -> void:
 	var index := index_of(uid)

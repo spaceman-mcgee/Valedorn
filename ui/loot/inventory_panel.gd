@@ -18,6 +18,9 @@ var dialogue := ""
 var debug_open := false
 var item_filter: OptionButton
 var item_order: OptionButton
+var sell_all_button: Button
+var sell_all_dialog: ConfirmationDialog
+var quoted_prices := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,6 +50,16 @@ func _ready() -> void:
 	item_order.item_selected.connect(func(_index: int): _refresh())
 	filters.add_child(item_filter)
 	filters.add_child(item_order)
+	sell_all_button = Button.new()
+	sell_all_button.text = "Sell All Gear"
+	sell_all_button.pressed.connect(_offer_sell_all)
+	filters.add_child(sell_all_button)
+	sell_all_dialog = ConfirmationDialog.new()
+	sell_all_dialog.title = "Sell all spare equipment?"
+	sell_all_dialog.ok_button_text = "Sell All Gear"
+	sell_all_dialog.confirmed.connect(_confirm_sell_all)
+	sell_all_dialog.canceled.connect(func(): quoted_prices.clear())
+	panel.add_child(sell_all_dialog)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contents.add_child(row)
@@ -98,6 +111,8 @@ func _open(shop: bool) -> void:
 	_refresh()
 
 func close() -> void:
+	sell_all_dialog.hide()
+	quoted_prices.clear()
 	_finish_reveal()
 	panel.hide()
 	debug_open = false
@@ -112,6 +127,8 @@ func _refresh() -> void:
 		return
 	gold_label.text = "%s   ·   %d gold   ·   %d/%d items" % [
 		npc_title if service_open else "Inventory", inventory.gold, inventory.items.size(), inventory.capacity]
+	sell_all_button.visible = service_open
+	sell_all_button.disabled = not service_open or inventory.sale_quote().is_empty()
 	item_list.clear()
 	var visible_items := inventory.items.filter(_matches_filter)
 	visible_items.sort_custom(_sort_items)
@@ -242,7 +259,34 @@ func _bulk() -> void:
 
 func _sell() -> void:
 	if service_open:
-		message.text = "Sold." if inventory.sell(selection) else "Unequip the item first. Protected items cannot be sold."
+		message.text = "Sold." if inventory.sell(selection) else "Only unequipped, unlocked, unprotected gear can be sold."
+
+func _offer_sell_all() -> void:
+	if not service_open:
+		return
+	quoted_prices = inventory.sale_quote()
+	if quoted_prices.is_empty():
+		return
+	sell_all_dialog.dialog_text = "Sell %d pieces of spare equipment for %d gold? This includes gear hidden by filters." % [
+		quoted_prices.size(), _quoted_gold()]
+	sell_all_dialog.popup_centered()
+
+func _confirm_sell_all() -> void:
+	if not service_open or not panel.visible:
+		return
+	var count := quoted_prices.size()
+	var proceeds := _quoted_gold()
+	if inventory.sell_all(quoted_prices):
+		message.text = "Sold %d pieces of equipment for %d gold." % [count, proceeds]
+	else:
+		message.text = "Your sale quote changed. Select Sell All Gear again."
+	quoted_prices.clear()
+
+func _quoted_gold() -> int:
+	var total := 0
+	for price in quoted_prices.values():
+		total += int(price)
+	return total
 
 func _animate_reveal(item: Dictionary) -> void:
 	_finish_reveal()

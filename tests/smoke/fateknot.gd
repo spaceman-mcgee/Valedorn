@@ -131,6 +131,40 @@ func run() -> void:
 	if not paused or not panel.panel.visible:
 		fail("Fateweaver interface did not open")
 		return
+	inventory.restore({"gold": 5, "items": [
+		{"uid": "sell/common", "kind": "equipment", "id": "briar_blade", "name": "Spare blade", "origin": "Test", "rarity": "common"},
+		{"uid": "sell/rare", "kind": "equipment", "id": "briar_blade", "name": "Spare bow", "origin": "Test", "rarity": "rare"},
+		{"uid": "keep/locked", "kind": "equipment", "id": "briar_blade", "name": "Locked gear", "origin": "Test", "rarity": "rare", "locked": true},
+		{"uid": "keep/protected", "kind": "equipment", "id": "briar_blade", "name": "Starter gear", "origin": "Test", "rarity": "common", "protected": true},
+		{"uid": "keep/equipped", "kind": "equipment", "id": "briar_blade", "name": "Equipped gear", "origin": "Test", "rarity": "rare"},
+		{"uid": "keep/material", "kind": "material", "name": "Ore", "origin": "Test", "amount": 2}],
+		"equipped": {"weapon": "keep/equipped"}})
+	panel.item_filter.select(3)
+	panel._refresh()
+	panel.sell_all_button.pressed.emit()
+	if not panel.sell_all_dialog.visible or inventory.gold != 5 or inventory.items.size() != 6:
+		fail("Sell All altered the bag before confirmation")
+		return
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.canceled.emit()
+	if not panel.quoted_prices.is_empty() or inventory.gold != 5:
+		fail("Canceling the bulk sale changed the inventory")
+		return
+	panel.sell_all_button.pressed.emit()
+	inventory.toggle_lock("sell/common")
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.confirmed.emit()
+	if inventory.gold != 5 or inventory.items.size() != 6:
+		fail("Bulk sale accepted a stale quote")
+		return
+	inventory.toggle_lock("sell/common")
+	panel.sell_all_button.pressed.emit()
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.confirmed.emit()
+	if inventory.gold != 18 or inventory.items.size() != 4 or not panel.sell_all_button.disabled:
+		fail("Bulk sale did not preserve exempt items and pay standard prices")
+		return
+	print("PASS Loose Ends: bulk sale confirmation, stale quote, filters and protected gear")
 	panel.close()
 	print("PASS Fateknots: seeded rarity, Perfect rolls, transactions, stats, save, bulk, physical pickup, shop")
 	quit()
