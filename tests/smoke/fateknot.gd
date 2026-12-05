@@ -165,6 +165,26 @@ func run() -> void:
 		fail("Bulk sale did not preserve exempt items and pay standard prices")
 		return
 	print("PASS Loose Ends: bulk sale confirmation, stale quote, filters and protected gear")
+	for uid in ["keep/locked", "keep/protected", "keep/equipped"]:
+		if inventory.discard(uid):
+			fail("Discard removed protected gear")
+			return
+	inventory.capacity = inventory.items.size()
+	if inventory.add({"uid": "test/new_loot", "kind": "material", "id": "new_loot", "name": "New loot", "origin": "Test", "amount": 1}):
+		fail("Expected the inventory to be full before discarding")
+		return
+	panel.item_list.select(0)
+	panel.item_list.item_selected.emit(0)
+	panel.discard_button.pressed.emit()
+	if not panel.discard_dialog.visible or inventory.items.size() != 4:
+		fail("Discard did not prompt before removing a stack")
+		return
+	panel.discard_dialog.hide()
+	panel.discard_dialog.confirmed.emit()
+	if inventory.index_of("keep/material") >= 0 or not inventory.add({"uid": "test/new_loot", "kind": "material", "id": "new_loot", "name": "New loot", "origin": "Test", "amount": 1}):
+		fail("Discard did not free a slot for new loot")
+		return
+	print("PASS inventory: confirmed discard frees a slot and preserves exempt gear")
 	panel.close()
 	print("PASS Fateknots: seeded rarity, Perfect rolls, transactions, stats, save, bulk, physical pickup, shop")
 	quit()

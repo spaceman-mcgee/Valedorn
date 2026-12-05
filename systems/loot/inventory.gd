@@ -97,9 +97,26 @@ func sell_all(quoted_prices: Dictionary) -> bool:
 	return true
 
 func _sale_price(item: Dictionary) -> int:
-	if item.kind != "equipment" or item.get("protected", false) or item.get("locked", false) or item.uid in equipped.values():
+	if item.kind != "equipment" or not _can_remove(item):
 		return 0
 	return maxi(1, ValLootService.CATALOG.rarity(item.rarity).get("cost", 7) / 2)
+
+func can_discard(uid: String) -> bool:
+	var index := index_of(uid)
+	return index >= 0 and _can_remove(items[index])
+
+func discard(uid: String) -> bool:
+	var index := index_of(uid)
+	if index < 0 or not _can_remove(items[index]):
+		return false
+	items.remove_at(index)
+	# Keep the claim so discarded loot cannot reappear after revisiting its source.
+	changed.emit()
+	return true
+
+func _can_remove(item: Dictionary) -> bool:
+	return item.kind != "quest" and not item.get("protected", false) \
+		and not item.get("locked", false) and item.uid not in equipped.values()
 
 func toggle_lock(uid: String) -> void:
 	var index := index_of(uid)

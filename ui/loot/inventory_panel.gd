@@ -18,6 +18,9 @@ var dialogue := ""
 var debug_open := false
 var item_filter: OptionButton
 var item_order: OptionButton
+var discard_button: Button
+var discard_dialog: ConfirmationDialog
+var discard_uid := ""
 var sell_all_button: Button
 var sell_all_dialog: ConfirmationDialog
 var quoted_prices := {}
@@ -50,6 +53,17 @@ func _ready() -> void:
 	item_order.item_selected.connect(func(_index: int): _refresh())
 	filters.add_child(item_filter)
 	filters.add_child(item_order)
+	discard_button = Button.new()
+	discard_button.text = "Discard"
+	discard_button.tooltip_text = "Select an unequipped, unlocked item to discard. Quest and protected items are kept."
+	discard_button.pressed.connect(_offer_discard)
+	filters.add_child(discard_button)
+	discard_dialog = ConfirmationDialog.new()
+	discard_dialog.title = "Discard item?"
+	discard_dialog.ok_button_text = "Discard"
+	discard_dialog.confirmed.connect(_confirm_discard)
+	discard_dialog.canceled.connect(func(): discard_uid = "")
+	panel.add_child(discard_dialog)
 	sell_all_button = Button.new()
 	sell_all_button.text = "Sell All Gear"
 	sell_all_button.pressed.connect(_offer_sell_all)
@@ -111,6 +125,8 @@ func _open(shop: bool) -> void:
 	_refresh()
 
 func close() -> void:
+	discard_dialog.hide()
+	discard_uid = ""
 	sell_all_dialog.hide()
 	quoted_prices.clear()
 	_finish_reveal()
@@ -178,6 +194,7 @@ func _select(index: int) -> void:
 	_update_details()
 
 func _update_details() -> void:
+	discard_button.disabled = not inventory.can_discard(selection) or item_list.get_selected_items().is_empty()
 	var index := inventory.index_of(selection)
 	choices.visible = false
 	controls.get_child(1).disabled = true
@@ -260,6 +277,23 @@ func _bulk() -> void:
 func _sell() -> void:
 	if service_open:
 		message.text = "Sold." if inventory.sell(selection) else "Only unequipped, unlocked, unprotected gear can be sold."
+
+func _offer_discard() -> void:
+	if not panel.visible or not inventory.can_discard(selection):
+		return
+	discard_uid = selection
+	var item := inventory.items[inventory.index_of(discard_uid)]
+	var label: String = item.name
+	if item.get("amount", 1) > 1:
+		label += " ×%d (whole stack)" % item.amount
+	discard_dialog.dialog_text = "Permanently discard %s to free an inventory slot?" % label
+	discard_dialog.popup_centered()
+
+func _confirm_discard() -> void:
+	if not panel.visible or discard_uid.is_empty():
+		return
+	message.text = "Discarded. One inventory slot is free." if inventory.discard(discard_uid) else "That item can no longer be discarded."
+	discard_uid = ""
 
 func _offer_sell_all() -> void:
 	if not service_open:
