@@ -134,3 +134,7 @@ The prototype uses separate, versioned character slots and a shared transition e
 ## Modular character animation
 
 Bodies animate shared actions. Equipment definitions supply separate art and grips, while frame attachment profiles control hand positions and directional draw order. The visual rig follows the existing combat controller and cannot fire weapons or damage targets. Native 32×48 locomotion art stays in use. The temporary weaponless action frames, direction mirroring, and tool previews are documented in the [animation and artwork workflow](animation/README.md).
+
+## Greenmere conversations and population
+
+Major and minor NPCs use authored Dialogue Manager files. Rowan retains the quest and merchant interactions, Mera provides a second permanent shopkeeper, and Merriwick opens the existing Fateweaver interface. Ambient townsfolk reuse shared character visuals and draw authored responses from occupation, personality, reputation and story rules. Character saves retain residents and recent dialogue, and visitors refresh on an in-game interval. See the [NPC and dialogue authoring guide](npcs/README.md).

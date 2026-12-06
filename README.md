@@ -64,3 +64,7 @@ Open `tests/terrain/showcase.tscn` and press **F6** in Godot to walk through the
 ## Animation laboratory
 
 Open `tests/animation/animation_lab.tscn` and press **F6**. Compare body poses, held weapons, tools, sockets and mirrored directions, or enable **Live combat** to strike the dummy. See the [animation and artwork workflow](tests/animation/README.md).
+
+## Greenmere NPCs and dialogue
+
+Press **E** near Rowan, Mera, or a generated townsfolk NPC in Greenmere. To inspect seeds and populations, open `tests/npcs/population_lab.tscn`, press **F6**, and then **F10**. See the [NPC and dialogue authoring guide](tests/npcs/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
