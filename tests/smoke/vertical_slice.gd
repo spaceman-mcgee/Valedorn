@@ -14,13 +14,21 @@ func run() -> void:
 	game.travel_to(game.SETTLEMENT)
 	await scene_changed
 	var town := current_scene
-	town._show_dialog()
-	if not paused or not town.dialog.visible:
+	town.speak(town.handcrafted[0])
+	await process_frame
+	if not paused or not town.conversation.visible:
 		fail("Dialogue did not pause gameplay")
 		return
-	town._accept("woodland_watch")
-	town._accept("road_patrol")
-	town._close()
+	for requested in ["woodland_watch", "road_patrol"]:
+		while town.conversation.last_line != null and town.conversation.last_line.responses.is_empty():
+			town.conversation._advance(town.conversation.last_line.next_id)
+			await process_frame
+		for response in town.conversation.last_line.responses:
+			if response.get_tag_value("accept") == requested:
+				town.conversation._choose(response)
+				break
+		await process_frame
+	town.conversation.close()
 	if game.quests.size() != 2 or game.REPUTATION.price(14, 0) != 14:
 		fail("Quest acceptance or baseline prices failed")
 		return
@@ -47,8 +55,19 @@ func run() -> void:
 		return
 	game.travel_to(game.SETTLEMENT, "road")
 	await scene_changed
-	if not game.QUEST_BOOK.turn_in(game, "woodland_watch") or game.QUEST_BOOK.turn_in(game, "woodland_watch"):
-		fail("Quest payout could not be completed exactly once")
+	town = current_scene
+	town.speak(town.handcrafted[0])
+	await process_frame
+	while town.conversation.last_line != null and town.conversation.last_line.responses.is_empty():
+		town.conversation._advance(town.conversation.last_line.next_id)
+		await process_frame
+	for response in town.conversation.last_line.responses:
+		if response.get_tag_value("complete") == "woodland_watch":
+			town.conversation._choose(response)
+			break
+	town.conversation.close()
+	if not game.quests.woodland_watch.complete or game.QUEST_BOOK.turn_in(game, "woodland_watch"):
+		fail("Dialogue quest payout could not be completed exactly once")
 		return
 	var points: int = game.reputation.greenmere
 	if game.REPUTATION.relationship(points) != "Trusted" or game.REPUTATION.price(14, points) >= 14:

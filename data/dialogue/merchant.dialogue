@@ -1,0 +1,7 @@
+~ start
+if trusted
+	{{npc_name}}: Welcome back, {{player_name}}. I can offer you the local rate.
+else
+	{{npc_name}}: Welcome to Greenmere. A tonic for the road?
+- Buy a Healing Tonic for {{tonic_price}} gold [#service=tonic] => start
+- Farewell => END

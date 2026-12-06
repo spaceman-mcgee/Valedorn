@@ -11,9 +11,14 @@
 
 [ext_resource type="Script" path="res://world/greenmere/tree_boundary.gd" id="8_trees"]
 
+[ext_resource type="Resource" path="res://data/population/greenmere.tres" id="9_people"]
+[ext_resource type="Resource" path="res://data/quests/greenmere_vendor.tres" id="10_vendor"]
+
 [node name="Greenmere" type="Node2D"]
 script = ExtResource("1")
 npc = ExtResource("2")
+merchant = ExtResource("10_vendor")
+population_profile = ExtResource("9_people")
 
 [node name="Square" type="Polygon2D" parent="."]
 z_index = -3
@@ -29,6 +34,15 @@ position = Vector2(0, 55)
 offset_left = -43.0
 offset_top = 1.0
 text = "Scout Rowan"
+
+[node name="Merchant" type="Marker2D" parent="."]
+position = Vector2(92, -34)
+
+[node name="Sign" type="Label" parent="Merchant"]
+offset_left = -42.0
+offset_top = -35.0
+text = "Mera Alder"
+mouse_filter = 2
 
 [node name="Road" type="Marker2D" parent="."]
 position = Vector2(308, 0)

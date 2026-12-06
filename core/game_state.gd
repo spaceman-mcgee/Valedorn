@@ -35,6 +35,7 @@ var achievements := {}
 var quests := {}
 var tracked_quest := ""
 var regions := {}
+var populations := {}
 var checkpoints := {}
 var location := {"scene": ARENA, "spawn": ""}
 var world_seed := 42017
@@ -75,6 +76,7 @@ func start_new_game(data: Dictionary) -> void:
 	quests.clear()
 	tracked_quest = ""
 	regions.clear()
+	populations.clear()
 	checkpoints.clear()
 	rank_index = 0
 	world_seed = 42017
@@ -246,7 +248,7 @@ func save_playtest() -> Error:
 	save.set_value("character", "rank", rank_index)
 	save.set_value("loot", "inventory", loot_inventory.snapshot())
 	save.set_value("game", "progress", {"achievements": achievements, "reputation": reputation, "quests": quests,
-		"tracked": tracked_quest, "regions": regions, "checkpoints": checkpoints, "location": location,
+		"tracked": tracked_quest, "regions": regions, "populations": populations, "checkpoints": checkpoints, "location": location,
 		"world_seed": world_seed, "day": world_day, "day_seconds": day_seconds, "charm": charm_equipped, "dungeon_completed": dungeon_completed})
 	return ValCharacterSaves.write(active_slot, save)
 
@@ -272,7 +274,7 @@ func load_playtest(slot := -1) -> Error:
 	var saved_inventory: Variant = save.get_value("loot", "inventory", {})
 	if not progress is Dictionary or not saved_vitals is Dictionary or not saved_inventory is Dictionary:
 		return ERR_INVALID_DATA
-	for key in ["achievements", "reputation", "quests", "regions", "checkpoints", "location"]:
+	for key in ["achievements", "reputation", "quests", "regions", "populations", "checkpoints", "location"]:
 		if not progress.get(key, {}) is Dictionary:
 			return ERR_INVALID_DATA
 	start_new_game(profile)
@@ -284,6 +286,7 @@ func load_playtest(slot := -1) -> Error:
 	quests = progress.get("quests", {})
 	tracked_quest = progress.get("tracked", "")
 	regions = progress.get("regions", {})
+	populations = progress.get("populations", {})
 	checkpoints = progress.get("checkpoints", {})
 	location = progress.get("location", {"scene": ARENA, "spawn": ""})
 	world_seed = progress.get("world_seed", 42017)

@@ -344,6 +344,8 @@ func _finish_reveal() -> void:
 	details.show()
 
 func _input(event: InputEvent) -> void:
+	if get_tree().paused and not panel.visible:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_I:

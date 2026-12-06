@@ -41,7 +41,7 @@ var current_direction := "s"
 var hidden_layers := {}
 var visual_variant: ValHeldArt
 
-func bind(sprite: AnimatedSprite2D, actor_class: String, default_art: ValHeldArt) -> void:
+func bind(sprite: AnimatedSprite2D, actor_class: String, default_art: ValHeldArt, use_inventory := true) -> void:
 	body = sprite
 	original_frames = body.sprite_frames
 	class_id = actor_class
@@ -57,8 +57,9 @@ func bind(sprite: AnimatedSprite2D, actor_class: String, default_art: ValHeldArt
 			add_layer(key, layer_frames[key])
 	body.frame_changed.connect(sync_layers)
 	body.animation_changed.connect(sync_layers)
-	GameState.loot_inventory.changed.connect(refresh_equipment)
-	refresh_equipment()
+	if use_inventory:
+		GameState.loot_inventory.changed.connect(refresh_equipment)
+		refresh_equipment()
 
 func add_layer(key: String, frames: SpriteFrames) -> void:
 	if overlays.has(key):
@@ -196,6 +197,13 @@ func sync_layers() -> void:
 		elif key == "hair":
 			layer.modulate = hair_colors.get(appearance.get("hair_color", ""), Color.WHITE)
 		layer.visible = not hidden_layers.get(key, false)
+
+## Ambient actors share the rig without owning or observing player inventory.
+func present_cosmetic(art: ValHeldArt, direction: Vector2) -> void:
+	current_direction = direction_name(direction)
+	var pose := attachments.sample("focus", current_direction, 0.0)
+	if not pose.is_empty():
+		_update_held(art, pose, direction, direction.angle())
 
 func reset() -> void:
 	if held == null:

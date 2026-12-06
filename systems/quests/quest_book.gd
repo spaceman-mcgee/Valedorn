@@ -3,7 +3,7 @@ extends Resource
 
 @export var definitions: Dictionary
 
-func accept(state: Node, id: String) -> bool:
+func can_accept(state: Node, id: String) -> bool:
 	var definition: Dictionary = definitions.get(id, {})
 	if definition.is_empty() or state.quests.has(id):
 		return false
@@ -13,6 +13,12 @@ func accept(state: Node, id: String) -> bool:
 	for scope in definition.get("reputation", {}):
 		if state.reputation.get(scope, 0) < definition.reputation[scope]:
 			return false
+	return true
+
+func accept(state: Node, id: String) -> bool:
+	if not can_accept(state, id):
+		return false
+	var definition: Dictionary = definitions[id]
 	var counts: Array[int] = []
 	for objective in definition.objectives:
 		counts.append(1 if state.achievements.has(objective.event + ":" + objective.id) else 0)
