@@ -130,3 +130,7 @@ The arena serves as a temporary opening area. A new character receives a protect
 Experience advances character level. Adventurer rank describes proven accomplishments and sets a level cap. Settlement reputation and global renown are separate from both. Ordinary enemy kills can earn XP and advance an accepted contract. Reputation comes from specific accomplishments and quest turn-ins.
 
 The prototype uses separate, versioned character slots and a shared transition entry point with named spawn anchors. Manual saves resume at a safe scene anchor or checkpoint. This is provisional and does not imply the final save, death, or challenge rules. See [vertical slice implementation and testing](VERTICAL_SLICE.md).
+
+## Modular character animation
+
+Bodies animate shared actions. Equipment definitions supply separate art and grips, while frame attachment profiles control hand positions and directional draw order. The visual rig follows the existing combat controller and cannot fire weapons or damage targets. Native 32×48 locomotion art stays in use. The temporary weaponless action frames, direction mirroring, and tool previews are documented in the [animation and artwork workflow](animation/README.md).

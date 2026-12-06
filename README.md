@@ -60,3 +60,7 @@ Begin a new character to create a separate save slot and receive a class starter
 ## Environment TileSet showcase
 
 Open `tests/terrain/showcase.tscn` and press **F6** in Godot to walk through the dirt and cobblestone samples. See the [terrain atlas and painting guide](tests/terrain/README.md) for atlas coordinates, missing transition patterns, and future biome setup.
+
+## Animation laboratory
+
+Open `tests/animation/animation_lab.tscn` and press **F6**. Compare body poses, held weapons, tools, sockets and mirrored directions, or enable **Live combat** to strike the dummy. See the [animation and artwork workflow](tests/animation/README.md).
