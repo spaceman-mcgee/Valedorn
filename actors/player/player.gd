@@ -8,6 +8,8 @@ signal experience_changed(current: int, required: int)
 # MOVEMENT
 # -------------------------
 @onready var body: AnimatedSprite2D = get_node_or_null("Visuals/Body") as AnimatedSprite2D
+@onready var rig: ValCharacterRig = $Visuals/CharacterRig
+const TRAINING_SWORD = preload("res://data/animation/briar_blade.tres")
 @export var move_speed: float = 210.0
 @export var dodge_speed: float = 420.0
 @export var dodge_duration: float = 0.35
@@ -105,17 +107,7 @@ func _ready() -> void:
 	sword_hitbox.collision_mask = 2
 	sword_hitbox.monitoring = true
 
-	# Temporary sword graphic.
-	var blade := Line2D.new()
-	blade.name = "SwordVisual"
-	blade.points = PackedVector2Array([
-		Vector2(12, 0),
-		Vector2(57, 0)
-	])
-	blade.width = 8.0
-	blade.default_color = Color(0.8, 0.9, 1.0)
-	blade.z_index = 5
-	sword_pivot.add_child(blade)
+	rig.bind(body, "Warrior", TRAINING_SWORD)
 
 	sword_pivot.visible = false
 
@@ -256,7 +248,8 @@ and not heavy_swinging:
 )
 
 	move_and_slide()
-	_update_character_animation(move_dir)
+	if not _present_weapon_action():
+		_update_character_animation(move_dir)
 	queue_redraw()
 
 
@@ -296,11 +289,13 @@ func _start_attack() -> void:
 	attack_angle = aim_direction.angle()
 	hit_this_swing.clear()
 
+	rig.notify(&"attack_started")
 	sword_pivot.visible = true
 	print("Sword combo attack: ", combo_step)
 
 
 func _update_attack(delta: float) -> void:
+	var previous := attack_elapsed / attack_duration
 	attack_elapsed += delta
 
 	var progress := clampf(
@@ -325,12 +320,19 @@ func _update_attack(delta: float) -> void:
 	sword_pivot.rotation = attack_angle + deg_to_rad(swing_offset)
 	_update_slash_trail(progress)
 	# Active damage frames.
+	_notify_damage_window(previous, progress, 0.15, 0.92)
 	if progress >= 0.15 and progress <= 0.92:
 		_check_sword_hits()
 
 	if progress >= 1.0:
 		_finish_attack()
 		slash_trail.visible = false
+
+func _notify_damage_window(previous: float, progress: float, opens: float, closes: float) -> void:
+	if previous < opens and progress >= opens:
+		rig.notify(&"hitbox_on")
+	if previous <= closes and progress > closes:
+		rig.notify(&"hitbox_off")
 
 func _check_sword_hits() -> void:
 	for target in sword_hitbox.get_overlapping_areas():
@@ -352,6 +354,8 @@ func _check_sword_hits() -> void:
 
 
 func _finish_attack() -> void:
+	rig.notify(&"combo_available")
+	rig.notify(&"animation_complete")
 	attacking = false
 	sword_pivot.visible = false
 	combo_timer = 0.35
@@ -361,6 +365,9 @@ func _finish_attack() -> void:
 
 
 func _cancel_attack() -> void:
+	if attacking:
+		rig.notify(&"attack_canceled")
+		rig.reset()
 	attacking = false
 	attack_queued = false
 	combo_step = 0
@@ -517,12 +524,14 @@ func take_damage(
 	# Stop attacking when struck.
 	_cancel_attack()
 	_cancel_heavy_attack()
+	rig.reset()
 	# Knock player away from enemy.
 	knockback_velocity = attack_direction.normalized() * 260.0
 
 	print("Player HP: ", health, "/", max_health)
 
 	if health <= 0:
+		_stop_whirlwind()
 		if GameState.active_player == self:
 			GameState.game_event.emit("death", {})
 		print("Player defeated! Respawning...")
@@ -602,6 +611,7 @@ func _try_whirlwind() -> void:
 
 	# Allow each enemy to be hit once.
 	whirlwind_hits.clear()
+	rig.notify(&"hitbox_on")
 
 	print("WHIRLWIND SLASH!")
 
@@ -640,6 +650,7 @@ func _stop_whirlwind() -> void:
 		return
 
 	whirlwind_active = false
+	rig.notify(&"hitbox_off")
 	whirlwind_time_left = 0.0
 	whirlwind_hits.clear()
 
@@ -668,6 +679,30 @@ func _get_direction_name(direction: Vector2) -> String:
 	return directions[index]
 
 
+
+func apply_character_setup(data: Dictionary) -> void:
+	rig.apply_appearance(data)
+
+func _present_weapon_action() -> bool:
+	if dodge_timer > 0.0 or hurt_animation_timer > 0.0:
+		rig.reset()
+	elif whirlwind_active:
+		var progress := 1.0 - whirlwind_time_left / whirlwind_duration
+		var angle := aim_direction.angle() + progress * TAU
+		rig.action("spin", Vector2.from_angle(angle), progress, angle)
+		return true
+	elif heavy_swinging:
+		rig.action("heavy", Vector2.from_angle(heavy_aim_angle), heavy_swing_elapsed / heavy_swing_duration, sword_pivot.rotation)
+		return true
+	elif heavy_charging:
+		rig.action("heavy", aim_direction, 0.3 * heavy_charge_elapsed / heavy_full_charge)
+		return true
+	elif attacking:
+		rig.action("swing", Vector2.from_angle(attack_angle), attack_elapsed / attack_duration, sword_pivot.rotation, true)
+		return true
+	else:
+		rig.reset()
+	return false
 
 func _update_character_animation(move_dir: Vector2) -> void:
 	if body == null or body.sprite_frames == null:
@@ -740,19 +775,24 @@ func _play_first_available(candidates: Array[String]) -> void:
 		return
 
 	for animation_name in candidates:
-		if body.sprite_frames.has_animation(animation_name):
-
-			if body.animation != animation_name:
-				body.play(animation_name)
-
-			return
-
+		var naming := animation_name.rsplit("_", true, 1)
+		var resolved := {"clip": animation_name, "flip": false} if body.sprite_frames.has_animation(animation_name) else {}
+		if resolved.is_empty() and naming.size() == 2 and naming[1] in ValCharacterRig.DIRECTIONS:
+			resolved = ValCharacterRig.resolve(body.sprite_frames, naming[0], naming[1])
+		if resolved.is_empty():
+			continue
+		body.flip_h = resolved.flip
+		if body.animation != resolved.clip:
+			body.play(resolved.clip)
+		rig.sync_layers()
+		return
 
 
 func _update_heavy_attack(delta: float) -> void:
 
 	# Swing is already in progress.
 	if heavy_swinging:
+		var previous := heavy_swing_elapsed / heavy_swing_duration
 		heavy_swing_elapsed += delta
 
 		var progress := clampf(
@@ -765,6 +805,7 @@ func _update_heavy_attack(delta: float) -> void:
 		)
 
 		# Damage is only active during the swing.
+		_notify_damage_window(previous, progress, 0.12, 0.90)
 		if progress >= 0.12 and progress <= 0.90:
 			_check_heavy_hits()
 
@@ -831,6 +872,7 @@ func _cancel_heavy_attack() -> void:
 	if not heavy_charging and not heavy_swinging:
 		return
 
+	rig.reset()
 	heavy_charging = false
 	heavy_swinging = false
 	heavy_charge_elapsed = 0.0

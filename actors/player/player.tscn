@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://ck6cyj42j2mm1"]
 
+[ext_resource type="Script" path="res://actors/player/animation/character_rig.gd" id="anim_rig"]
 [ext_resource type="Texture2D" uid="uid://co8ih0d51puth" path="res://assets/actors/player.png" id="1_dcemk"]
 [ext_resource type="Script" uid="uid://bge2iwsq11bp1" path="res://actors/player/player.gd" id="1_ilk7j"]
 [ext_resource type="Texture2D" uid="uid://c05tcp2oea8xs" path="res://assets/characters/warrior/warrior_walk.png" id="4_6p1w3"]
@@ -1014,3 +1015,6 @@ frame_progress = 1.0
 
 [node name="Progression" type="Node" parent="." unique_id=1772862353]
 script = ExtResource("5_6p1w3")
+
+[node name="CharacterRig" type="Node2D" parent="Visuals"]
+script = ExtResource("anim_rig")

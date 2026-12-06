@@ -9,6 +9,12 @@ extends CharacterBody2D
 @export var dodge_cooldown: float = 0.55
 @export var maximum_health: float = 100.0
 
+const DEFAULT_WEAPONS := {"Ranger": preload("res://data/animation/whisper_bow.tres"),
+    "Magister": preload("res://data/animation/firefly_staff.tres"),
+    "Hierophant": preload("res://data/animation/grove_icon.tres")}
+const CLASS_FAMILY := {"Ranger": "bow", "Magister": "staff", "Hierophant": "focus"}
+@onready var rig: ValCharacterRig = $Visuals/CharacterRig
+var release_pose_remaining := 0.0
 @onready var visuals: ValDirectionalVisuals = $Visuals
 @onready var ability_host: Node2D = $AbilityHost
 @onready var energy: ValEnergy = $Energy
@@ -28,6 +34,7 @@ func configure_class(new_class: String) -> void:
 
 func apply_character_setup(data: Dictionary) -> void:
     character_data = data.duplicate(true)
+    rig.apply_appearance(data)
     if data.has("class_id"):
         configure_class(str(data["class_id"]))
 
@@ -38,6 +45,7 @@ func _ready() -> void:
     collision_mask = 1
     health = maximum_health
     _activate_loadout()
+    rig.bind($Visuals/Body, class_id, DEFAULT_WEAPONS.get(class_id))
     if $Visuals/Body.sprite_frames == null:
         queue_redraw()  # Use color-coded placeholder until sprite art is added.
 
@@ -92,8 +100,29 @@ func _physics_process(delta: float) -> void:
     else:
         velocity = move_dir * move_speed * active_loadout.movement_multiplier()
     move_and_slide()
-    visuals.set_motion(dodge_direction if dodge_remaining > 0.0 else move_dir)
+    _present_action(delta, move_dir)
     queue_redraw()
+
+func show_release(event: StringName) -> void:
+    release_pose_remaining = 0.16
+    rig.notify(event)
+
+func _present_action(delta: float, motion: Vector2) -> void:
+    release_pose_remaining = maxf(0.0, release_pose_remaining - delta)
+    var family: String = CLASS_FAMILY.get(class_id, "")
+    if dodge_remaining > 0.0:
+        release_pose_remaining = 0.0
+    elif active_loadout.charge_active():
+        rig.action(family, last_aim, active_loadout.charge_fraction() * 0.58, INF, true)
+        return
+    elif "beam_remaining" in active_loadout and active_loadout.beam_remaining > 0.0:
+        rig.action(family, last_aim, 0.65, INF, true)
+        return
+    elif release_pose_remaining > 0.0:
+        rig.action(family, last_aim, 0.58 + (1.0 - release_pose_remaining / 0.16) * 0.41, INF, true)
+        return
+    rig.reset()
+    visuals.set_motion(dodge_direction if dodge_remaining > 0.0 else motion)
 
 func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
     if dodge_invulnerability_remaining > 0.0:
@@ -105,6 +134,8 @@ func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
         health = maximum_health  # Temporary workshop respawn.
         energy.current = energy.maximum
         active_loadout.cancel_action()
+        release_pose_remaining = 0.0
+        rig.reset()
         if get_parent() is Node2D:
             global_position = (get_parent() as Node2D).global_position
         else:

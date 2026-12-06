@@ -45,6 +45,7 @@ func basic_held() -> void:
     # Never silently move the spell away from the exact clicked location.
     if actor.global_position.distance_to(desired) > sprite_max_range:
         return
+    actor.show_release(&"spell_release")
     _damage_circle(desired, sprite_radius, sprite_damage)
     _flash_world(desired, sprite_radius, Color(0.75, 0.62, 1.0), 0.25)
     basic_interval_remaining = sprite_interval
@@ -60,6 +61,7 @@ func alt_released() -> void:
 func slot1_pressed() -> void:
     if charging or tendrils_remaining > 0.0 or not slot1_ready() or not energy.try_spend(tendrils_energy_cost):
         return
+    actor.show_release(&"spell_release")
     tendrils_remaining = tendrils_duration
     tendrils_pulse_timer = 0.0
 
