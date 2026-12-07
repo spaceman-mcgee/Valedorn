@@ -10,6 +10,9 @@ const GATE := "res://world/game_world/game_world.tscn"
 @export_multiline var authored_mask: String
 @export_file("*.tscn") var gate_a_destination: String = GATE
 @export_file("*.tscn") var gate_b_destination: String = GATE
+@export var gate_a_arrival := ""
+@export var gate_b_arrival := ""
+@export var gate_b_resume_checkpoint := false
 @export var enable_debug_tools := false
 
 var state := ValTravelState.new()
@@ -29,7 +32,7 @@ var world_loot := ValWorldLoot.new()
 var overlay := 0
 var debug_open := false
 var atlas_layer: TileMapLayer
-var ground_layer: ValGroundPainter
+var ground_layer: ValCornerGround
 var scan_timer := 0.0
 
 @onready var features: Node2D = $Features
@@ -59,6 +62,9 @@ func _ready() -> void:
 	entry.position = cell_center(gates[1 if GameState.location.get("spawn") == "B" else 0])
 	entry.player_changed.connect($HUD.bind_player)
 	add_child(entry)
+	ValWalkExit.add_exit(self, cell_center(gates[0]) - Vector2(32, 0), Vector2(16, 32), gate_a_destination, gate_a_arrival)
+	ValWalkExit.add_exit(self, cell_center(gates[1]) + Vector2(32, 0), Vector2(16, 32), gate_b_destination,
+		gate_b_arrival, gate_b_resume_checkpoint)
 	GameState.accomplish("discover", String(profile.region_id), 21)
 	notice.text = profile.region_name + "   •   E: interact   •   M: local map   •   Esc: arena"
 	_refresh_debug()
@@ -139,22 +145,24 @@ func _build_geography() -> void:
 func _paint_ground() -> void:
 	if profile.ground_palette == null:
 		return
+	if Vector2i.ONE * CELL != profile.ground_palette.tile_size:
+		push_error("Travel ground palette size must match the region's logical cell size.")
+		return
 	if ground_layer == null:
-		ground_layer = ValGroundPainter.new()
+		ground_layer = ValCornerGround.new()
 		ground_layer.name = "GroundArt"
 		ground_layer.show_behind_parent = true
 		add_child(ground_layer)
-	var subdivisions := CELL / profile.ground_palette.tile_size.x
-	var size := Vector2i.ONE * subdivisions
+	# The whole region shares one grass underlay. Blocking terrain draws above it.
+	# Road visuals depend only on the authored mask, never on the wilderness seed.
 	var surfaces := {}
-	for cell: Vector2i in generator.terrain:
-		if not generator.terrain[cell].blocked:
-			ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
-	for cell: Vector2i in verge:
-		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 0)
-	for cell in road:
-		ValGroundPainter.fill_rect(surfaces, Rect2i(cell * subdivisions, size), 1)
-	ground_layer.paint(profile.ground_palette, surfaces, state.seed_value)
+	ValGroundPainter.fill_rect(surfaces, profile.bounds, 0)
+	for cell: Vector2i in road:
+		surfaces[cell] = 1
+	if not ground_layer.paint(profile.ground_palette, surfaces, profile.ground_terrain_set,
+			profile.grass_terrain, profile.path_terrain):
+		ground_layer.queue_free()
+		ground_layer = null
 
 func _add_collision(center: Vector2, dimensions: Vector2) -> void:
 	var shape := RectangleShape2D.new()
@@ -213,6 +221,10 @@ func _spawn(record: Dictionary) -> void:
 		node.set_physics_process(false)
 	elif rule.kind != ValTravelSpawnRule.Kind.VEGETATION:
 		interactables[node] = record
+		if rule.fortune_cave:
+			var cave: Dictionary = GameState.economy.get("caves", {}).get(_cave_id(record), {})
+			if cave.get("guard_started", false) and not cave.get("guard_defeated", false):
+				_spawn_cave_guard(record, cave)
 
 ## Passability is owned by terrain. A placed landmark may have interaction Areas,
 ## while its physics bodies must leave prevalidated routes open.
@@ -239,6 +251,9 @@ func _configure_actor(node: Node2D, record: Dictionary) -> void:
 
 func _actor_defeated(node: Node2D, record: Dictionary) -> void:
 	actors.erase(node)
+	var player_level: int = entry.active_player.get_node("Progression").level
+	if player_level <= record.difficulty + GameState.FORTUNE.overlevel_allowance:
+		GameState.record_fortune_encounter("%s/%s" % [profile.region_id, record.id])
 	_drop_reward(record, node.global_position, node.get("loot_table") if "loot_table" in node else null,
 		node.get("bonus_loot_table") if "bonus_loot_table" in node else null)
 	_record_consumption(record)
@@ -319,7 +334,10 @@ func _interact() -> void:
 		if journal.has(record.id):
 			notice.text = rule.title + " already discovered"
 			return
-		_drop_reward(record, closest.global_position)
+		if rule.fortune_cave and not _inspect_cave(record, closest.global_position):
+			return
+		if not rule.fortune_cave:
+			_drop_reward(record, closest.global_position)
 		_record_consumption(record)
 		if rule.persistent and rule.kind in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
 			GameState.accomplish("discover", "%s/%s" % [profile.region_id, rule.id], 14)
@@ -328,15 +346,9 @@ func _interact() -> void:
 			interactables.erase(closest)
 			closest.queue_free()
 		_refresh_debug()
+		GameState.autosave()
 		return
-	for index in gates.size():
-		if origin.distance_to(to_global(cell_center(gates[index]))) <= 48.0:
-			if GameState.active_slot >= 0:
-				GameState.travel_to(GameState.SETTLEMENT, "road") if index == 0 else GameState.travel_to(GameState.GREENFOLD, "forest_gate", true)
-			else:
-				GameState.travel_to(gate_a_destination if index == 0 else gate_b_destination)
-			return
-	notice.text = "Move closer to a chest, resource, landmark, or road gate."
+	notice.text = "E: interact with nearby objects · Walk through road exits to travel"
 
 func _table(record: Dictionary) -> ValLootTable:
 	var rule: ValTravelSpawnRule = record.rule
@@ -365,11 +377,56 @@ func _drop_reward(record: Dictionary, origin: Vector2, override: ValLootTable = 
 		var source := "%s/%s" % [profile.region_id, claim_key]
 		var modifier := ValEquipmentEffects.discovery(GameState.loot_inventory.equipment_for(GameState.active_equipment_class))
 		var items := ValLootService.generate(reward_table, profile.region_name, record.difficulty, source,
-			hash([state.seed_value, source]), modifier)
+			hash([state.seed_value, source]), modifier, rule.treasure_owner)
 		if not items.is_empty():
 			state.unclaimed_loot[claim_key] = {"items": items, "position": origin,
 				"radius": reward_table.pickup_radius, "manual": reward_table.manual_pickup, "persistent": rule.persistent}
 			world_loot.scatter(items, origin, reward_table.pickup_radius, reward_table.manual_pickup)
+
+func _cave_id(record: Dictionary) -> String:
+	return "%s/%d/%s" % [profile.region_id, state.seed_value, record.id]
+
+func _spawn_cave_guard(record: Dictionary, cave: Dictionary) -> void:
+	var rule: ValTravelSpawnRule = record.rule
+	if rule.cave_guard == null:
+		return
+	var guardian := rule.cave_guard.instantiate() as Node2D
+	guardian.position = cell_center(record.cell)
+	if "respawn_for_testing" in guardian:
+		guardian.set("respawn_for_testing", false)
+	if guardian.has_signal("defeated"):
+		guardian.defeated.connect(func():
+			cave.guard_defeated = true
+			actors.erase(guardian)
+			GameState.autosave(), CONNECT_ONE_SHOT)
+	features.add_child(guardian)
+	actors[guardian] = record
+
+func _inspect_cave(record: Dictionary, origin: Vector2) -> bool:
+	var id := _cave_id(record)
+	var caves: Dictionary = GameState.economy.get_or_add("caves", {})
+	var previously_discovered := caves.has(id)
+	var cave := GameState.FORTUNE.discover(GameState.economy, GameState.loot_inventory, id, state.seed_value)
+	if not previously_discovered:
+		notice.text = ("A sealed chamber shimmers inside." if cave.extraordinary else "You spot a patch of cave mushrooms.") \
+			+ " Press E again to investigate."
+		GameState.autosave()
+		return false
+	var rule: ValTravelSpawnRule = record.rule
+	if cave.extraordinary and rule.cave_guard != null and not cave.get("guard_defeated", false):
+		if not cave.get("guard_started", false):
+			cave.guard_started = true
+			_spawn_cave_guard(record, cave)
+			GameState.autosave()
+		notice.text = "Defeat the cave guardian before opening the cache."
+		return false
+	if not cave.claimed:
+		var table: ValLootTable = preload("res://data/loot/woodland_harvest.tres")
+		if cave.extraordinary:
+			table = preload("res://data/loot/arena_chest.tres")
+		_drop_reward(record, origin, table)
+		cave.claimed = true
+	return true
 
 func _loot_position_valid(point: Vector2) -> bool:
 	var cell := Vector2i((to_local(point) / CELL).floor())

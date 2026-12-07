@@ -1,0 +1,45 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/npcs/population_profile.gd" id="1"]
+[ext_resource type="Script" path="res://world/npcs/appearance_pool.gd" id="2"]
+[ext_resource type="Script" path="res://world/npcs/rolodex.gd" id="3"]
+
+[sub_resource type="Resource" id="Outfits"]
+script = ExtResource("2")
+skin_palettes = Array[String](["Palette A", "Palette B", "Palette C", "Palette D"])
+hair_styles = Array[String](["Short", "Long", "Braided"])
+hair_colors = Array[String](["Blonde", "Brown", "Black", "Red", "Silver"])
+outfits = Array[Dictionary]([
+{"id": "town_clothes", "weight": 5, "tint": Color(0.94, 0.87, 0.76, 1)},
+{"id": "green_tunic", "weight": 4, "tint": Color(0.72, 0.94, 0.7, 1)},
+{"id": "woodcutting", "weight": 14, "occupations": ["Lumberjack"], "tint": Color(0.87, 0.73, 0.64, 1), "held": "res://data/animation/axe.tres"},
+{"id": "patrol", "weight": 12, "occupations": ["Guard", "Adventurer"], "tint": Color(0.75, 0.85, 1, 1), "held": "res://data/animation/briar_blade.tres"},
+{"id": "walking_staff", "weight": 8, "occupations": ["Traveler", "Herbalist"], "tint": Color(0.95, 0.89, 1, 1), "held": "res://data/animation/firefly_staff.tres"}
+])
+
+[sub_resource type="Resource" id="Talk"]
+script = ExtResource("3")
+dialogue_file = "res://data/dialogue/greenmere_ambient.dialogue"
+entries = Array[Dictionary]([
+{"id": "intro", "topic": "self", "cue": "about_self", "weight": 3},
+{"id": "logging", "topic": "self", "cue": "logging", "weight": 1, "priority": 1, "occupations": ["Lumberjack"]},
+{"id": "curious", "topic": "self", "cue": "curious", "weight": 1, "priority": 1, "personalities": ["Curious"]},
+{"id": "gate", "topic": "directions", "cue": "wayfinding", "weight": 1, "regions": ["greenmere"]},
+{"id": "warden_warning", "topic": "rumor", "cue": "warden_warning", "weight": 4, "excludes": "boss:greenfold_warden"},
+{"id": "warden_news", "topic": "rumor", "cue": "warden_defeated", "weight": 5, "priority": 1, "requires": "boss:greenfold_warden", "once": true},
+{"id": "veteran", "topic": "rumor", "cue": "veteran", "weight": 1, "minimum_rank": 1, "minimum_reputation": 7}
+])
+
+[resource]
+script = ExtResource("1")
+appearance_pool = SubResource("Outfits")
+rolodex = SubResource("Talk")
+movement_regions = Array[Rect2]([Rect2(-120, -145, 235, 74), Rect2(-307, 68, 120, 98), Rect2(107, 68, 199, 105)])
+idle_points = Array[Vector2]([Vector2(20, -105), Vector2(-245, 105), Vector2(160, 140)])
+first_names = Array[String](["Alden", "Bryn", "Cora", "Elin", "Hadden", "Iris", "Jory", "Linn", "Orla", "Wren", "Rowe", "Tamsin", "Perrin"])
+surnames = Array[String](["Ash", "Brook", "Fen", "Pine", "Reed", "Vale", "Wood", "Moss"])
+personalities = Array[String](["Friendly", "Cheerful", "Grumpy", "Nervous", "Curious", "Proud", "Sarcastic", "Quiet", "Adventurous"])
+occupations = Array[Dictionary]([
+{"name": "Villager", "weight": 7}, {"name": "Lumberjack", "weight": 6}, {"name": "Herbalist", "weight": 3},
+{"name": "Traveler", "weight": 2}, {"name": "Adventurer", "weight": 1}, {"name": "Guard", "weight": 2}
+])

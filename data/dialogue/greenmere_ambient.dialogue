@@ -1,0 +1,55 @@
+import "res://data/dialogue/greenmere_guidance.dialogue" as guidance
+
+~ start
+if relationship == "Revered"
+	{{npc_name}}: {{player_name}}! You have a place by our fires whenever you need it.
+elif trusted
+	{{npc_name}}: Good to see you again, {{player_name}}.
+elif relationship == "Recognized"
+	{{npc_name}}: You look familiar. Have we crossed paths on the road?
+else
+	%2 {{npc_name}}: Hail, traveler.
+	% {{npc_name}}: Mind the roots out by the gate.
+- Tell me about yourself. [#topic=self] => about_self
+- What can you tell me about Greenmere? => local_history
+- Heard anything on the road? [#topic=rumor] => fallback
+- Can you give me directions? [#topic=directions] => wayfinding
+- I'll be on my way => END
+
+~ about_self
+{{npc_name}}: I'm a {{occupation}}. Greenmere is home when the road is quiet.
+=> END
+
+~ logging
+{{npc_name}}: I'm a lumberjack. The best work starts after you listen to the trees.
+=> END
+
+~ curious
+{{npc_name}}: I'm a {{occupation}}. What brought a {{player_class}} all the way to Greenmere?
+=> END
+
+~ wayfinding
+=>< guidance/east_road
+{{npc_name}}: Loose Ends is on the west side of town.
+=> END
+
+~ warden_warning
+{{npc_name}}: Travelers say the bolder Hobgoblins keep to Greenfold. I give that part of the forest space.
+=> END
+
+~ warden_defeated
+{{npc_name}}: Word came back about the Warden. The road feels a little safer today.
+=> END
+
+~ veteran
+{{npc_name}}: A {{rank}} stopped by our town. I'll be telling that one at supper.
+=> END
+
+~ fallback
+{{npc_name}}: Nothing certain today. A lot of stories change between one end of the road and the other.
+=> END
+
+
+~ local_history
+{{npc_name}}: Most families here know the sound of a saw. The road carries timber out and stories back in.
+=> END

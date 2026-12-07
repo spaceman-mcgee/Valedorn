@@ -21,3 +21,7 @@ enum Kind { VEGETATION, ENEMY, CHEST, HARVEST, STRUCTURE, ENCOUNTER, SECRET, WAN
 
 func is_actor() -> bool:
 	return kind in [Kind.ENEMY, Kind.ENCOUNTER, Kind.WANDERER]
+
+@export var treasure_owner := ""
+@export var fortune_cave := false
+@export var cave_guard: PackedScene

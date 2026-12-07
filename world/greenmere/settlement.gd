@@ -1,130 +1,97 @@
 extends Node2D
 
 const PLAYER = preload("res://world/class_entry/class_entry.tscn")
-@export var dirt_palette: TileSet = preload("res://assets/tiles/greenmere/grass_dirt.tres")
-@export var cobble_palette: TileSet = preload("res://assets/tiles/greenmere/grass_cobblestone.tres")
 @export var npc: ValNpcProfile
 @export var interaction_range := 65.0
+@export var merchant: ValNpcProfile
+@export var population_profile: ValPopulationProfile
+@export var enable_population_lab := false
+@export var lab_profiles: Array[ValPopulationProfile]
+var population_lab: AcceptDialog
 var player_entry: Node2D
-var dialog: AcceptDialog
-var actions: VBoxContainer
+var conversation: ValConversation
+var population: ValNpcPopulation
+var handcrafted: Array[ValAmbientNpc] = []
 
 func _ready() -> void:
-	_paint_greenmere()
 	player_entry = PLAYER.instantiate()
-	var markers := {"road": $Road, "loom": $Loom}
+	var markers := {"road": $RoadReturn, "loom": $LoomReturn, "south": $SouthReturn}
 	var spawn: Marker2D = markers.get(GameState.location.get("spawn"), $Arrival)
 	player_entry.position = spawn.position
 	player_entry.player_changed.connect($HUD.bind_player)
 	add_child(player_entry)
-	dialog = AcceptDialog.new()
-	dialog.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	dialog.min_size = Vector2i(470, 280)
-	dialog.confirmed.connect(_close)
-	dialog.canceled.connect(_close)
-	add_child(dialog)
-	actions = VBoxContainer.new()
-	dialog.add_child(actions)
+	ValWalkExit.add_exit(self, Vector2(360, 0), Vector2(16, 132), GameState.TRAVEL, "A")
+	ValWalkExit.add_exit(self, Vector2(0, 216), Vector2(124, 16), GameState.APPROACH, "town")
+	ValWalkExit.add_exit(self, Vector2(-169, -15), Vector2(48, 24), GameState.SHOP, "greenmere")
+	conversation = ValConversation.new()
+	add_child(conversation)
+	population = ValNpcPopulation.new()
+	population.profile = population_profile
+	population.y_sort_enabled = true
+	add_child(population)
+	_add_handcrafted(npc, $Scout.position)
+	_add_handcrafted(merchant, $Merchant.position)
+	if OS.is_debug_build() and enable_population_lab:
+		population_lab = load("res://tests/npcs/population_controls.gd").new()
+		population_lab.town = self
+		population_lab.profiles.assign([population_profile] if lab_profiles.is_empty() else lab_profiles)
+		add_child(population_lab)
+
+func _add_handcrafted(profile: ValNpcProfile, point: Vector2) -> void:
+	if profile == null:
+		return
+	var actor := ValAmbientNpc.new()
+	actor.npc_profile = profile
+	actor.identity = {"id": profile.id, "name": profile.display_name, "occupation": profile.occupation,
+		"home": profile.settlement, "appearance": profile.appearance, "permanent": true}
+	actor.position = point
+	add_child(actor)
+	handcrafted.append(actor)
 
 func _process(_delta: float) -> void:
-	if _near($Scout):
-		$HUD/Notice.text = "E · Speak with " + npc.display_name
+	var speaker := _nearest_speaker()
+	if speaker != null:
+		$HUD/Notice.text = "E · Speak with " + str(speaker.identity.name)
 	elif _near($Road):
-		$HUD/Notice.text = "E · Leave for Greenmere Road"
+		$HUD/Notice.text = "Follow the road east to leave Greenmere"
 	elif _near($Loom):
-		$HUD/Notice.text = "E · Visit Loose Ends"
+		$HUD/Notice.text = "Walk up to the Loose Ends door"
 	else:
-		$HUD/Notice.text = "Greenmere · Follow signs to Scout Rowan, the road, or Loose Ends"
+		$HUD/Notice.text = "Greenmere · East to the woodland road · South to the approach"
 
 func _near(point: Node2D) -> bool:
 	return player_entry.active_player.global_position.distance_to(point.global_position) <= interaction_range
 
-func _close() -> void:
-	dialog.hide()
-	get_tree().paused = false
+func _nearest_speaker() -> ValAmbientNpc:
+	var origin: Vector2 = player_entry.active_player.global_position
+	var closest := population.nearest(origin, interaction_range)
+	var limit := interaction_range if closest == null else origin.distance_to(closest.global_position)
+	for actor in handcrafted:
+		var distance := origin.distance_to(actor.global_position)
+		if distance <= limit:
+			limit = distance
+			closest = actor
+	return closest
 
-func _show_dialog() -> void:
-	for child in actions.get_children():
-		actions.remove_child(child)
-		child.queue_free()
-	dialog.title = npc.display_name
-	var points: int = GameState.reputation.get(npc.settlement, 0)
-	var text := Label.new()
-	text.custom_minimum_size.x = 430
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var greeting := npc.trusted_greeting if points >= GameState.REPUTATION.discount_threshold else npc.greeting
-	text.text = greeting + "\nRelationship: " + GameState.REPUTATION.relationship(points)
-	actions.add_child(text)
-	if npc.portrait != null:
-		var portrait := TextureRect.new()
-		portrait.texture = npc.portrait
-		actions.add_child(portrait)
-	for id in npc.quest_ids:
-		var definition: Dictionary = GameState.QUEST_BOOK.definitions[id]
-		if not GameState.quests.has(id):
-			_choice("Accept: " + definition.name, _accept.bind(id))
-		elif GameState.QUEST_BOOK.ready_to_turn_in(GameState, id):
-			_choice("Complete: " + definition.name, _turn_in.bind(id))
-	var cost := GameState.REPUTATION.price(npc.base_tonic_price, points)
-	_choice("Buy Healing Tonic · %d gold" % cost, _buy_tonic.bind(cost))
-	dialog.popup_centered()
-	get_tree().paused = true
-
-func _choice(title: String, action: Callable) -> void:
-	var button := Button.new()
-	button.text = title
-	button.pressed.connect(action)
-	actions.add_child(button)
-
-func _accept(id: String) -> void:
-	if GameState.QUEST_BOOK.accept(GameState, id):
-		GameState.autosave()
-		_show_dialog()
-
-func _turn_in(id: String) -> void:
-	if GameState.QUEST_BOOK.turn_in(GameState, id):
-		_show_dialog()
-
-func _buy_tonic(cost: int) -> void:
-	var inventory: ValLootInventory = GameState.loot_inventory
-	if inventory.gold < cost:
-		dialog.title = npc.display_name + " · Not enough gold"
-		return
-	if not inventory.add({"uid": "merchant/%d" % randi(), "kind": "consumable", "id": "tonic", "name": "Healing Tonic", "amount": 1, "origin": "Greenmere", "protected": false}):
-		dialog.title = npc.display_name + " · Inventory full"
-		return
-	inventory.gold -= cost
-	inventory.changed.emit()
-	dialog.title = npc.display_name + " · Tonic purchased"
+func speak(speaker: ValAmbientNpc) -> void:
+	speaker.face(player_entry.active_player.global_position)
+	var authored := speaker.npc_profile
+	if authored != null:
+		if conversation.begin(authored.dialogue_file, authored.dialogue_cue, speaker.identity, authored):
+			GameState.game_event.emit("speak", {"id": authored.id})
+	elif population.profile.rolodex != null:
+		var deck := population.profile.rolodex
+		conversation.begin(deck.dialogue_file, speaker.identity.get("dialogue", deck.default_cue),
+			speaker.identity, null, population.select_topic.bind(speaker.identity))
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or event.keycode != KEY_E:
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if _near($Scout):
-		GameState.game_event.emit("speak", {"id": npc.id})
-		_show_dialog()
-	elif _near($Road):
-		GameState.travel_to(GameState.TRAVEL, "A")
-	elif _near($Loom):
-		GameState.travel_to(GameState.SHOP)
-
-
-func _paint_greenmere() -> void:
-	var lawn := {}
-	ValGroundPainter.fill_rect(lawn, Rect2i(-12, -7, 24, 14), 0)
-	var plaza := {}
-	ValGroundPainter.fill_rect(plaza, Rect2i(-5, -3, 10, 6), 1)
-	ValGroundPainter.fill_rect(plaza, Rect2i(-6, -1, 12, 2), 1)
-	ValGroundPainter.fill_rect(plaza, Rect2i(-1, 3, 2, 1), 1)
-	ValGroundPainter.fill_rect(lawn, Rect2i(6, -1, 6, 2), 1)
-	ValGroundPainter.fill_rect(lawn, Rect2i(-1, 4, 2, 3), 1)
-	for cell in plaza:
-		lawn.erase(cell)
-	var grass := ValGroundPainter.new()
-	var stone := ValGroundPainter.new()
-	for layer in [grass, stone]:
-		layer.z_index = -2
-		add_child(layer)
-	$Square.z_index = -3
-	grass.paint(dirt_palette, lawn, 7)
-	stone.paint(cobble_palette, plaza, 7)
+	if event.keycode == KEY_F10 and population_lab != null:
+		population_lab.open()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_E:
+		var speaker := _nearest_speaker()
+		if speaker != null:
+			get_viewport().set_input_as_handled()
+			speak(speaker)

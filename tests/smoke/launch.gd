@@ -16,6 +16,9 @@ func run() -> void:
 		current_scene.get("class_select").select(index)
 		current_scene.get("begin_button").pressed.emit()
 		await scene_changed
+		if current_scene.scene_file_path != "res://world/greenmere/approach.tscn":
+			fail("New Game did not open on Greenmere Approach")
+			return
 		var players := get_nodes_in_group("player")
 		if players.size() != 1:
 			fail("Expected one player for %s" % classes[index])

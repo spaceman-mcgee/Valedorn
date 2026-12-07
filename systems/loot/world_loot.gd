@@ -10,10 +10,21 @@ var scan := 0.0
 var revision := 0
 
 func rewards(table: ValLootTable, position_value: Vector2, origin: String, level: int,
-		source: String, seed_value: int) -> void:
+		source: String, seed_value: int, extra: Array[Dictionary] = [], persistent := false) -> void:
 	var modifier := ValEquipmentEffects.discovery(GameState.loot_inventory.equipment_for(GameState.active_equipment_class))
-	scatter(ValLootService.generate(table, origin, level, source, seed_value, modifier),
-		position_value, table.pickup_radius, table.manual_pickup)
+	var items: Array[Dictionary]
+	if persistent:
+		var resolved: Dictionary = GameState.economy.get_or_add("treasure_sources", {})
+		if not resolved.has(source):
+			items = ValLootService.generate(table, origin, level, source, seed_value, modifier)
+			items.append_array(extra)
+			resolved[source] = items
+			GameState.autosave()
+		else:
+			items.assign(resolved[source])
+	else:
+		items = ValLootService.generate(table, origin, level, source, seed_value, modifier)
+	scatter(items, position_value, table.pickup_radius, table.manual_pickup)
 
 func scatter(items: Array, origin: Vector2, pickup_radius := 28.0, manual := false) -> void:
 	# Defeated can be emitted while the physics server is flushing queries.

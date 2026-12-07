@@ -4,6 +4,9 @@ var inventory: ValLootInventory
 var panel: PanelContainer
 var contents: VBoxContainer
 var gold_label: Label
+var fortune_button: Button
+var fortune_label: Label
+var quest_treasure_button: Button
 var item_list: ItemList
 var details: RichTextLabel
 var choices: OptionButton
@@ -18,6 +21,12 @@ var dialogue := ""
 var debug_open := false
 var item_filter: OptionButton
 var item_order: OptionButton
+var discard_button: Button
+var discard_dialog: ConfirmationDialog
+var discard_uid := ""
+var sell_all_button: Button
+var sell_all_dialog: ConfirmationDialog
+var quoted_prices := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -34,12 +43,46 @@ func _ready() -> void:
 	contents = VBoxContainer.new()
 	margin.add_child(contents)
 	gold_label = Label.new()
-	contents.add_child(gold_label)
+	var balance := HBoxContainer.new()
+	contents.add_child(balance)
+	var coin_icon := ValTreasurePool.CATALOG.texture("gold")
+	if coin_icon != null:
+		var coin := TextureRect.new()
+		coin.texture = coin_icon
+		coin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		balance.add_child(coin)
+	balance.add_child(gold_label)
+	var fortune_row := HBoxContainer.new()
+	contents.add_child(fortune_row)
+	fortune_label = Label.new()
+	fortune_row.add_child(fortune_label)
+	fortune_button = Button.new()
+	fortune_button.text = "Equip selected"
+	fortune_button.pressed.connect(func():
+		if inventory.set_fortune(selection):
+			GameState.autosave()
+			message.text = "Fortune item equipped."
+		else:
+			message.text = "Cannot equip that item.")
+	fortune_row.add_child(fortune_button)
+	var return_button := Button.new()
+	return_button.text = "Return to bag"
+	return_button.pressed.connect(func():
+		if inventory.clear_fortune():
+			GameState.autosave()
+			message.text = "Fortune slot cleared."
+		else:
+			message.text = "Make room in your bag first.")
+	fortune_row.add_child(return_button)
+	quest_treasure_button = Button.new()
+	quest_treasure_button.text = "Claim quest treasure"
+	quest_treasure_button.pressed.connect(_claim_quest_treasure)
+	fortune_row.add_child(quest_treasure_button)
 	var filters := HBoxContainer.new()
 	contents.add_child(filters)
 	item_filter = OptionButton.new()
 	item_order = OptionButton.new()
-	for title in ["All items", "Equipment", "Fateknots", "Materials", "Consumables", "Quest / unique"]:
+	for title in ["All items", "Equipment", "Fateknots", "Materials", "Consumables", "Quest / unique", "Treasures"]:
 		item_filter.add_item(title)
 	for title in ["Name", "Rarity", "Category", "Level", "Value"]:
 		item_order.add_item(title)
@@ -47,6 +90,27 @@ func _ready() -> void:
 	item_order.item_selected.connect(func(_index: int): _refresh())
 	filters.add_child(item_filter)
 	filters.add_child(item_order)
+	discard_button = Button.new()
+	discard_button.text = "Discard"
+	discard_button.tooltip_text = "Select an unequipped, unlocked item to discard. Quest and protected items are kept."
+	discard_button.pressed.connect(_offer_discard)
+	filters.add_child(discard_button)
+	discard_dialog = ConfirmationDialog.new()
+	discard_dialog.title = "Discard item?"
+	discard_dialog.ok_button_text = "Discard"
+	discard_dialog.confirmed.connect(_confirm_discard)
+	discard_dialog.canceled.connect(func(): discard_uid = "")
+	panel.add_child(discard_dialog)
+	sell_all_button = Button.new()
+	sell_all_button.text = "Sell All Gear"
+	sell_all_button.pressed.connect(_offer_sell_all)
+	filters.add_child(sell_all_button)
+	sell_all_dialog = ConfirmationDialog.new()
+	sell_all_dialog.title = "Sell all spare equipment?"
+	sell_all_dialog.ok_button_text = "Sell All Gear"
+	sell_all_dialog.confirmed.connect(_confirm_sell_all)
+	sell_all_dialog.canceled.connect(func(): quoted_prices.clear())
+	panel.add_child(sell_all_dialog)
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contents.add_child(row)
@@ -98,6 +162,10 @@ func _open(shop: bool) -> void:
 	_refresh()
 
 func close() -> void:
+	discard_dialog.hide()
+	discard_uid = ""
+	sell_all_dialog.hide()
+	quoted_prices.clear()
 	_finish_reveal()
 	panel.hide()
 	debug_open = false
@@ -112,6 +180,10 @@ func _refresh() -> void:
 		return
 	gold_label.text = "%s   ·   %d gold   ·   %d/%d items" % [
 		npc_title if service_open else "Inventory", inventory.gold, inventory.items.size(), inventory.capacity]
+	quest_treasure_button.visible = not GameState.economy.get("quest_treasure", {}).is_empty()
+	fortune_label.text = "Fortune Slot · " + inventory.fortune_slot.get("name", "Empty")
+	sell_all_button.visible = service_open
+	sell_all_button.disabled = not service_open or inventory.sale_quote().is_empty()
 	item_list.clear()
 	var visible_items := inventory.items.filter(_matches_filter)
 	visible_items.sort_custom(_sort_items)
@@ -119,7 +191,7 @@ func _refresh() -> void:
 		var prefix := "● " if item.uid in inventory.equipped.values() else ""
 		if item.get("locked", false):
 			prefix += "🔒 "
-		var icon: Texture2D
+		var icon := ValTreasurePool.CATALOG.texture(item.get("id", ""))
 		if item.kind == "equipment":
 			icon = ValLootService.CATALOG.equipment.get(item.id, {}).get("icon") as Texture2D
 		item_list.add_item(prefix + item.name + (" ×%d" % item.amount if item.has("amount") else ""), icon)
@@ -131,13 +203,23 @@ func _refresh() -> void:
 			item_list.select(row)
 	_update_details()
 
+func _claim_quest_treasure() -> void:
+	var pending: Dictionary = GameState.economy.get("quest_treasure", {})
+	for id in pending.keys():
+		if inventory.claimed.has(pending[id].uid) or inventory.add(pending[id]):
+			pending.erase(id)
+	message.text = "Collected quest treasure." if pending.is_empty() else "Make space to collect quest treasure."
+	_refresh()
+	GameState.autosave()
+
 func _matches_filter(item: Dictionary) -> bool:
 	match item_filter.selected:
 		1: return item.kind == "equipment"
 		2: return item.kind == "knot"
 		3: return item.kind in ["material", "harvest"]
-		4: return item.kind == "consumable"
+		4: return item.kind in ["consumable", "fortune"]
 		5: return item.kind in ["quest", "unique"]
+		6: return item.kind == "treasure"
 	return true
 
 func _sort_items(a: Dictionary, b: Dictionary) -> bool:
@@ -161,8 +243,10 @@ func _select(index: int) -> void:
 	_update_details()
 
 func _update_details() -> void:
+	discard_button.disabled = not inventory.can_discard(selection) or item_list.get_selected_items().is_empty()
 	var index := inventory.index_of(selection)
 	choices.visible = false
+	fortune_button.disabled = index < 0 or inventory.items[index].kind != "fortune"
 	controls.get_child(1).disabled = true
 	controls.get_child(2).disabled = not service_open
 	controls.get_child(3).disabled = not service_open
@@ -175,6 +259,8 @@ func _update_details() -> void:
 		description += "\n%s · Item level %d" % [item.rarity.capitalize(), item.level]
 		if item.perfect:
 			description += "\nPerfect alignment · maximum rolled attributes"
+	if item.kind in ["treasure", "fortune", "material"]:
+		description += "\n" + item.get("description", "")
 	if item.kind == "knot":
 		description += "\n" + item.description
 		if service_open:
@@ -224,6 +310,8 @@ func _unravel() -> void:
 	if outcome.has("error"):
 		message.text = outcome.error
 		return
+	GameState.record_gear(outcome)
+	GameState.autosave()
 	selection = outcome.uid
 	_refresh()
 	_animate_reveal(outcome)
@@ -235,14 +323,60 @@ func _bulk() -> void:
 	var names: PackedStringArray = []
 	for item in outcomes:
 		names.append(item.name)
+		GameState.record_gear(item)
 	message.text = "Received " + ", ".join(names) if not names.is_empty() else "No affordable Fateknots."
 	if not outcomes.is_empty():
+		GameState.autosave()
 		selection = outcomes.back().uid
 		_refresh()
 
 func _sell() -> void:
 	if service_open:
-		message.text = "Sold." if inventory.sell(selection) else "Unequip the item first. Protected items cannot be sold."
+		message.text = "Sold." if inventory.sell(selection) else "Only unequipped, unlocked, unprotected gear can be sold."
+
+func _offer_discard() -> void:
+	if not panel.visible or not inventory.can_discard(selection):
+		return
+	discard_uid = selection
+	var item := inventory.items[inventory.index_of(discard_uid)]
+	var label: String = item.name
+	if item.get("amount", 1) > 1:
+		label += " ×%d (whole stack)" % item.amount
+	discard_dialog.dialog_text = "Permanently discard %s to free an inventory slot?" % label
+	discard_dialog.popup_centered()
+
+func _confirm_discard() -> void:
+	if not panel.visible or discard_uid.is_empty():
+		return
+	message.text = "Discarded. One inventory slot is free." if inventory.discard(discard_uid) else "That item can no longer be discarded."
+	discard_uid = ""
+
+func _offer_sell_all() -> void:
+	if not service_open:
+		return
+	quoted_prices = inventory.sale_quote()
+	if quoted_prices.is_empty():
+		return
+	sell_all_dialog.dialog_text = "Sell %d pieces of spare equipment for %d gold? This includes gear hidden by filters." % [
+		quoted_prices.size(), _quoted_gold()]
+	sell_all_dialog.popup_centered()
+
+func _confirm_sell_all() -> void:
+	if not service_open or not panel.visible:
+		return
+	var count := quoted_prices.size()
+	var proceeds := _quoted_gold()
+	if inventory.sell_all(quoted_prices):
+		message.text = "Sold %d pieces of equipment for %d gold." % [count, proceeds]
+	else:
+		message.text = "Your sale quote changed. Select Sell All Gear again."
+	quoted_prices.clear()
+
+func _quoted_gold() -> int:
+	var total := 0
+	for price in quoted_prices.values():
+		total += int(price)
+	return total
 
 func _animate_reveal(item: Dictionary) -> void:
 	_finish_reveal()
@@ -266,6 +400,8 @@ func _finish_reveal() -> void:
 	details.show()
 
 func _input(event: InputEvent) -> void:
+	if get_tree().paused and not panel.visible:
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_I:
@@ -303,9 +439,9 @@ func _debug_key(key: int) -> void:
 			_debug_drop(ValLootService.realize(ValLootService.make_knot(ValWorldLoot.CHEST_TABLE,
 				"rare", "Woodland", 7, uid, randi(), false)))
 		KEY_O:
-			inventory.gold += 147
+			inventory.change_gold(147)
 		KEY_Z:
-			inventory.gold = 0
+			inventory.change_gold(-inventory.gold)
 		KEY_B:
 			inventory.capacity = inventory.items.size() if inventory.capacity == 24 else 24
 		KEY_M:

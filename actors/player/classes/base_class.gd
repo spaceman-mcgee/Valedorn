@@ -70,6 +70,7 @@ func aim() -> Vector2:
     return actor.get_aim_direction()
 
 func _fire_projectile(direction: Vector2, amount: int, kind: String = "arrow", speed: float = 470.0, color: Color = Color(0.95, 0.78, 0.36), splash: float = 0.0) -> void:
+    actor.show_release(&"projectile_release")
     var projectile = PROJECTILE_SCENE.instantiate()
     get_tree().current_scene.add_child(projectile)
     projectile.global_position = actor.global_position + direction.normalized() * 18.0

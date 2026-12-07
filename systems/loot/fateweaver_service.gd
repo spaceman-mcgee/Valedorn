@@ -20,7 +20,7 @@ static func unravel(inventory: ValLootInventory, uid: String, category := "") ->
 		return {"error": "This Fateknot cannot be unraveled with that choice."}
 	inventory.items[index] = item
 	inventory.claimed[item.uid] = true
-	inventory.gold -= cost
+	inventory.change_gold(-cost, false)
 	inventory.changed.emit()
 	return item
 

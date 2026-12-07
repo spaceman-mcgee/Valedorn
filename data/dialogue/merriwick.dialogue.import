@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cwxgb3j66qidc"
+path="res://.godot/imported/merriwick.dialogue-cedc27a7de04b8ada685b4da99216cad.tres"
+
+[deps]
+
+source_file="res://data/dialogue/merriwick.dialogue"
+dest_files=["res://.godot/imported/merriwick.dialogue-cedc27a7de04b8ada685b4da99216cad.tres"]
+
+[params]
+
+defaults=true

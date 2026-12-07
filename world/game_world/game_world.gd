@@ -22,6 +22,7 @@ func _ready() -> void:
 	entry.player_changed.connect($HUD.bind_player)
 	add_child(entry)
 	add_child(world_loot)
+	_restore_chest()
 	_show_opening_help()
 	world_loot.valid_position = func(point: Vector2): return Rect2(0, 0, 960, 540).has_point(to_local(point))
 	for enemy in get_children():
@@ -50,10 +51,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var player := get_tree().get_first_node_in_group("player") as Node2D
 			if not chest_opened and player != null and player.global_position.distance_to($LootChest.global_position) < 55:
 				chest_opened = true
-				world_loot.rewards(ARENA_CHEST, $LootChest.global_position, "Training Arena", 1, "arena/chest", randi())
-				var gold := {"kind": "gold", "uid": "arena/gold/%d" % randi(), "amount": 28}
-				world_loot.scatter([gold], $LootChest.global_position + Vector2(0, 8))
+				_open_chest()
 				$LootChest.hide()
+
+func _restore_chest() -> void:
+	if GameState.economy.get("treasure_sources", {}).has("arena/chest"):
+		chest_opened = true
+		$LootChest.hide()
+		_open_chest()
+
+func _open_chest() -> void:
+	var gold := {"kind": "gold", "id": "gold", "uid": "arena/chest/gold", "amount": 28}
+	world_loot.rewards(ARENA_CHEST, $LootChest.global_position, "Training Arena", 1,
+		"arena/chest", GameState.world_seed, [gold], true)
 
 func _enemy_reward(enemy: Node2D) -> void:
 	var table: ValLootTable = enemy.loot_table if enemy.loot_table != null else ValWorldLoot.ENEMY_TABLE

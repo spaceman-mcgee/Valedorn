@@ -130,3 +130,26 @@ The arena serves as a temporary opening area. A new character receives a protect
 Experience advances character level. Adventurer rank describes proven accomplishments and sets a level cap. Settlement reputation and global renown are separate from both. Ordinary enemy kills can earn XP and advance an accepted contract. Reputation comes from specific accomplishments and quest turn-ins.
 
 The prototype uses separate, versioned character slots and a shared transition entry point with named spawn anchors. Manual saves resume at a safe scene anchor or checkpoint. This is provisional and does not imply the final save, death, or challenge rules. See [vertical slice implementation and testing](VERTICAL_SLICE.md).
+
+## Modular character animation
+
+Bodies animate shared actions. Equipment definitions supply separate art and grips, while frame attachment profiles control hand positions and directional draw order. The visual rig follows the existing combat controller and cannot fire weapons or damage targets. Native 32×48 locomotion art stays in use. The temporary weaponless action frames, direction mirroring, and tool previews are documented in the [animation and artwork workflow](animation/README.md).
+
+## Greenmere conversations and population
+
+Major and minor NPCs use authored Dialogue Manager files. Rowan retains the quest and merchant interactions, Mera provides a second permanent shopkeeper, and Merriwick opens the existing Fateweaver interface. Ambient townsfolk reuse shared character visuals and draw authored responses from occupation, personality, reputation and story rules. Character saves retain residents and recent dialogue, and visitors refresh on an in-game interval. See the [NPC and dialogue authoring guide](npcs/README.md).
+
+## Wealth, trade and adaptive fortune
+
+Adventurer, Merchant, Artisan and Explorer describe compatible playstyles.
+Every combat class can pursue any combination. Combat earns respect,
+reputation opens doors, wealth buys optional opportunities, and fortune
+improves the odds of discovering an opportunity the player still has to earn.
+
+The prototype adds gemstone stacks, cultural treasure preferences, finite
+merchant stock and demand, the Fortune Slot, and a seeded woodland cave
+encounter. Gold is the standardized currency. Ruby, emerald and sapphire are
+tradeable gems; amethyst, pearl and diamond are reserved content. Cultural
+tendencies and market prices are data, and the examples establish no permanent
+lore. See [Economy, Treasure and Fortune](ECONOMY_TREASURE_FORTUNE.md) for
+configuration, provisional values, artwork paths and playtesting.

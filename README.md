@@ -55,8 +55,16 @@ Press **E** at the arena supply chest to start with a Fateknot and gold. Walk ov
 
 ## Early-game vertical slice
 
-Begin a new character to create a separate save slot and receive a class starter. Press **F9** from the arena for Greenmere and speak to Scout Rowan. Follow the road to Greenfold and challenge the Warden on layer five. **J** opens the quest journal, **M** maps Greenmere Road, **Q** uses a tonic, and **P** opens pause/settings. [Local playtest and authoring guide](tests/VERTICAL_SLICE.md)
+Begin a new character to create a separate save slot and receive a class starter. Walk north from Greenmere Approach into town and speak to Scout Rowan. Follow the road to Greenfold and challenge the Warden on layer five. **J** opens the quest journal, **M** maps Greenmere Road, **Q** uses a tonic, and **P** opens pause/settings. [Local playtest and authoring guide](tests/VERTICAL_SLICE.md)
 
 ## Environment TileSet showcase
 
 Open `tests/terrain/showcase.tscn` and press **F6** in Godot to walk through the dirt and cobblestone samples. See the [terrain atlas and painting guide](tests/terrain/README.md) for atlas coordinates, missing transition patterns, and future biome setup.
+
+## Animation laboratory
+
+Open `tests/animation/animation_lab.tscn` and press **F6**. Compare body poses, held weapons, tools, sockets and mirrored directions, or enable **Live combat** to strike the dummy. See the [animation and artwork workflow](tests/animation/README.md).
+
+## Greenmere NPCs and dialogue
+
+Press **E** near Rowan, Mera, or a generated townsfolk NPC in Greenmere. To inspect seeds and populations, open `tests/npcs/population_lab.tscn`, press **F6**, and then **F10**. See the [NPC and dialogue authoring guide](tests/npcs/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).

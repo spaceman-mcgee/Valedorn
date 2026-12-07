@@ -11,11 +11,9 @@ func build(
 	floor_textures: Array[Texture2D] = [],
 	wall_color: Color = Color("#374454"),
 	art_seed: int = 0,
-	ground_palette: TileSet = null
+	draw_legacy_floor := true
 ) -> void:
-	if ground_palette != null:
-		_paint_forest_floor(ground_palette, doors, art_seed)
-	else:
+	if draw_legacy_floor:
 		_build_legacy_floor(floor_textures, art_seed)
 
 	for direction in ValDungeonLayout.DIRECTIONS:
@@ -30,24 +28,6 @@ func build(
 			add_wall(center + tangent * offset, segment, horizontal, wall_color)
 		else:
 			add_wall(center, length, horizontal, wall_color)
-
-func _paint_forest_floor(palette: TileSet, doors: Array[Vector2i], art_seed: int) -> void:
-	var dimensions := SIZE / palette.tile_size
-	var center := dimensions / 2
-	var surfaces := {}
-	ValGroundPainter.fill_rect(surfaces, Rect2i(Vector2i.ZERO, dimensions), 0)
-	ValGroundPainter.fill_rect(surfaces, Rect2i(center - Vector2i(3, 2), Vector2i(6, 4)), 1)
-	for door in doors:
-		if door.y == 0:
-			var left := 0 if door.x < 0 else center.x
-			ValGroundPainter.fill_rect(surfaces, Rect2i(left, center.y - 1, center.x, 2), 1)
-		else:
-			var top := 0 if door.y < 0 else center.y
-			ValGroundPainter.fill_rect(surfaces, Rect2i(center.x - 1, top, 2, center.y), 1)
-	var painter := ValGroundPainter.new()
-	painter.name = "Floor"
-	add_child(painter)
-	painter.paint(palette, surfaces, art_seed)
 
 func _build_legacy_floor(floor_textures: Array[Texture2D], art_seed: int) -> void:
 	var floor_layer := TileMapLayer.new()

@@ -117,10 +117,12 @@ func run() -> void:
 	var before_guardians: int = current_scene.remaining_enemies
 	guardian.get_node("Hurtbox").take_damage(guardian.health)
 	await process_frame
-	if current_scene.remaining_enemies != before_guardians - 1 or current_scene.world_loot.get_child_count() != 1:
+	var guardian_knots: Array = current_scene.world_loot.get_children().filter(
+		func(drop: Node): return drop.item.kind == "knot")
+	if current_scene.remaining_enemies != before_guardians - 1 or guardian_knots.size() != 1:
 		fail("Greenfold's normal enemy damage receiver did not spawn loot and advance the objective")
 		return
-	if current_scene.world_loot.get_child(0).item.origin != "Greenfold":
+	if guardian_knots[0].item.origin != "Greenfold":
 		fail("Dungeon Fateknot did not record its origin")
 		return
 
@@ -131,6 +133,60 @@ func run() -> void:
 	if not paused or not panel.panel.visible:
 		fail("Fateweaver interface did not open")
 		return
+	inventory.restore({"gold": 5, "items": [
+		{"uid": "sell/common", "kind": "equipment", "id": "briar_blade", "name": "Spare blade", "origin": "Test", "rarity": "common"},
+		{"uid": "sell/rare", "kind": "equipment", "id": "briar_blade", "name": "Spare bow", "origin": "Test", "rarity": "rare"},
+		{"uid": "keep/locked", "kind": "equipment", "id": "briar_blade", "name": "Locked gear", "origin": "Test", "rarity": "rare", "locked": true},
+		{"uid": "keep/protected", "kind": "equipment", "id": "briar_blade", "name": "Starter gear", "origin": "Test", "rarity": "common", "protected": true},
+		{"uid": "keep/equipped", "kind": "equipment", "id": "briar_blade", "name": "Equipped gear", "origin": "Test", "rarity": "rare"},
+		{"uid": "keep/material", "kind": "material", "name": "Ore", "origin": "Test", "amount": 2}],
+		"equipped": {"weapon": "keep/equipped"}})
+	panel.item_filter.select(3)
+	panel._refresh()
+	panel.sell_all_button.pressed.emit()
+	if not panel.sell_all_dialog.visible or inventory.gold != 5 or inventory.items.size() != 6:
+		fail("Sell All altered the bag before confirmation")
+		return
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.canceled.emit()
+	if not panel.quoted_prices.is_empty() or inventory.gold != 5:
+		fail("Canceling the bulk sale changed the inventory")
+		return
+	panel.sell_all_button.pressed.emit()
+	inventory.toggle_lock("sell/common")
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.confirmed.emit()
+	if inventory.gold != 5 or inventory.items.size() != 6:
+		fail("Bulk sale accepted a stale quote")
+		return
+	inventory.toggle_lock("sell/common")
+	panel.sell_all_button.pressed.emit()
+	panel.sell_all_dialog.hide()
+	panel.sell_all_dialog.confirmed.emit()
+	if inventory.gold != 18 or inventory.items.size() != 4 or not panel.sell_all_button.disabled:
+		fail("Bulk sale did not preserve exempt items and pay standard prices")
+		return
+	print("PASS Loose Ends: bulk sale confirmation, stale quote, filters and protected gear")
+	for uid in ["keep/locked", "keep/protected", "keep/equipped"]:
+		if inventory.discard(uid):
+			fail("Discard removed protected gear")
+			return
+	inventory.capacity = inventory.items.size()
+	if inventory.add({"uid": "test/new_loot", "kind": "material", "id": "new_loot", "name": "New loot", "origin": "Test", "amount": 1}):
+		fail("Expected the inventory to be full before discarding")
+		return
+	panel.item_list.select(0)
+	panel.item_list.item_selected.emit(0)
+	panel.discard_button.pressed.emit()
+	if not panel.discard_dialog.visible or inventory.items.size() != 4:
+		fail("Discard did not prompt before removing a stack")
+		return
+	panel.discard_dialog.hide()
+	panel.discard_dialog.confirmed.emit()
+	if inventory.index_of("keep/material") >= 0 or not inventory.add({"uid": "test/new_loot", "kind": "material", "id": "new_loot", "name": "New loot", "origin": "Test", "amount": 1}):
+		fail("Discard did not free a slot for new loot")
+		return
+	print("PASS inventory: confirmed discard frees a slot and preserves exempt gear")
 	panel.close()
 	print("PASS Fateknots: seeded rarity, Perfect rolls, transactions, stats, save, bulk, physical pickup, shop")
 	quit()

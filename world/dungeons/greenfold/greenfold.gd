@@ -4,20 +4,21 @@ const ROOM = preload("res://world/dungeons/dungeon_room.tscn")
 const SUPPLY_CHEST = preload("res://world/travel/greenmere/chest.tscn")
 const ENEMY = preload("res://actors/enemies/hobgoblin/hobgoblin.tscn")
 const PLAYER = preload("res://world/class_entry/class_entry.tscn")
-const FLOOR_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/tiles/forest_floor.png"),
-	preload("res://assets/tiles/forest_floor2.png"),
-]
+const TRAILS = preload("res://world/dungeons/greenfold/trail_layout.gd")
 const TREE = preload("res://assets/tiles/tree.png")
 const EXIT_RANGE := 46.0
 
-@export var ground_palette: TileSet = preload("res://assets/tiles/greenmere/grass_dirt.tres")
+@export var ground_palette: TileSet = preload("res://assets/tiles/greenmere/terrain_test_grass_dirt.tres")
+@export var ground_terrain_set := 0
+@export var grass_terrain := 0
+@export var path_terrain := 1
 @export var run_seed: int = 42017
 @export_range(1, 50) var start_layer: int = 1
 @export_range(1, 50) var warden_layer := 5
 @export var warden_health_bonus := 70
 @export var warden_milestone_xp := 1470
 var boss_bar: ProgressBar
+var ground := ValCornerGround.new()
 
 var world_loot := ValWorldLoot.new()
 var layer: int
@@ -33,6 +34,9 @@ var checkpoint_chest: Node2D
 @onready var status: Label = $HUD/Status
 
 func _ready() -> void:
+	ground.name = "GroundArt"
+	ground.z_index = -2
+	add_child(ground)
 	add_child(world_loot)
 	world_loot.valid_position = _loot_position_valid
 	if GameState.active_slot > 0:
@@ -60,11 +64,15 @@ func _load_layer(next_layer: int) -> void:
 
 	var layout := ValBranchingLayout.generate(run_seed, layer, ValGreenfoldRules.area_count(layer))
 	remaining_enemies = layout.cells.size() - 1
+	var surfaces := {}
+	var room_size := ValDungeonRoom.SIZE / ValDungeonRoom.CELL
 	for cell in layout.cells:
 		var room := ROOM.instantiate() as ValDungeonRoom
 		room.position = Vector2(cell * ValDungeonRoom.SIZE)
-		room.build(layout.doors_at(cell), FLOOR_TEXTURES, Color("#233d2d"),
-			hash([run_seed, layer, cell]), ground_palette)
+		var doors := layout.doors_at(cell)
+		var art_seed := hash([run_seed, layer, cell])
+		room.build(doors, [], Color("#233d2d"), art_seed, false)
+		TRAILS.add_room(surfaces, cell * room_size, room_size, doors, art_seed)
 		rooms.add_child(room)
 		_add_forest_art(room)
 		if cell == Vector2i.ZERO:
@@ -85,12 +93,15 @@ func _load_layer(next_layer: int) -> void:
 				_bind_warden(enemy)
 		if cell == layout.exit_cell:
 			trail_exit = _add_marker(room, "↓", Color("#ffd889"))
+	ground.paint(ground_palette, surfaces, ground_terrain_set, grass_terrain, path_terrain)
 	if ValGreenfoldRules.is_checkpoint(layer):
 		var checkpoint_room := rooms.get_child(0)
 		_add_marker(checkpoint_room, "◆", Color("#93ffbd"))
 		checkpoint_chest = SUPPLY_CHEST.instantiate()
 		checkpoint_chest.position = Vector2(248, 166)
 		checkpoint_room.add_child(checkpoint_chest)
+		if GameState.economy.get("treasure_sources", {}).has(_checkpoint_source()):
+			_open_checkpoint_chest()
 		if GameState.accomplish("checkpoint", "greenfold_%d" % layer, 35):
 			GameState.autosave()
 	_refresh_status()
@@ -146,6 +157,14 @@ func _warden_defeated() -> void:
 		GameState.add_reputation("world", 7)
 		GameState.autosave()
 
+func _checkpoint_source() -> String:
+	return "greenfold/checkpoint/%d/%d" % [run_seed, layer]
+
+func _open_checkpoint_chest() -> void:
+	world_loot.rewards(ValWorldLoot.CHEST_TABLE, checkpoint_chest.global_position, "Greenfold", layer,
+		_checkpoint_source(), hash([run_seed, layer]), [], true)
+	checkpoint_chest.hide()
+
 func _on_enemy_defeated(enemy: Node2D) -> void:
 	var table: ValLootTable = enemy.loot_table if enemy.loot_table != null else ValWorldLoot.ENEMY_TABLE
 	world_loot.rewards(table, enemy.global_position, "Greenfold", layer, "greenfold/guardian", randi())
@@ -175,9 +194,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_load_layer(checkpoint_layer)
 		KEY_E:
 			if is_instance_valid(checkpoint_chest) and checkpoint_chest.visible and entry.active_player.global_position.distance_to(checkpoint_chest.global_position) <= EXIT_RANGE:
-				world_loot.rewards(ValWorldLoot.CHEST_TABLE, checkpoint_chest.global_position, "Greenfold", layer,
-					"greenfold/checkpoint", randi())
-				checkpoint_chest.hide()
+				_open_checkpoint_chest()
 				return
 			var exit_position := trail_exit.global_position + trail_exit.size / 2.0
 			if completed or remaining_enemies > 0 or entry.active_player.global_position.distance_to(exit_position) > EXIT_RANGE:
