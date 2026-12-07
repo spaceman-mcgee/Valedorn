@@ -14,6 +14,10 @@
 [ext_resource type="Resource" path="res://data/population/greenmere.tres" id="9_people"]
 [ext_resource type="Resource" path="res://data/quests/greenmere_vendor.tres" id="10_vendor"]
 
+[ext_resource type="PackedScene" path="res://actors/wildlife/passive_spawner.tscn" id="wildlife"]
+[ext_resource type="Resource" path="res://data/wildlife/chicken.tres" id="chicken"]
+[ext_resource type="Resource" path="res://data/wildlife/horse.tres" id="horse"]
+
 [node name="Greenmere" type="Node2D"]
 script = ExtResource("1")
 npc = ExtResource("2")
@@ -102,3 +106,19 @@ tile_map_data = PackedByteArray("AAD7//3/AAABAAEAAFD8//3/AAABAAEAAAD9//3/AAABAAE
 tile_set = ExtResource("7_stone")
 collision_enabled = false
 navigation_enabled = false
+
+
+[node name="FarmChickens" parent="." instance=ExtResource("wildlife")]
+position = Vector2(-216, 111)
+species = ExtResource("chicken")
+placement_id = "farm_chickens"
+spawn_radius = 44.0
+movement_bounds = Rect2(-105, -37, 153, 111)
+
+[node name="StableHorse" parent="." instance=ExtResource("wildlife")]
+position = Vector2(210, -106)
+species = ExtResource("horse")
+placement_id = "stable_horse"
+count = 1
+spawn_radius = 24.0
+movement_bounds = Rect2(-75, -67, 150, 105)

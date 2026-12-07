@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 id = "greenmere_square"
-goods = {"last_breath": {"stock": 1}, "fates_favor": {"stock": 1}, "timber": {"stock": 0, "demand": 7, "value": 2.2}, "ruby": {"stock": 0, "demand": 4, "value": 1.6}, "emerald": {"stock": 0, "demand": 4, "value": 1.6}, "sapphire": {"stock": 0, "demand": 4, "value": 1.6}}
+goods = {"feather": {"stock": 7, "demand": 7}, "last_breath": {"stock": 1}, "fates_favor": {"stock": 1}, "timber": {"stock": 0, "demand": 7, "value": 2.2}, "ruby": {"stock": 0, "demand": 4, "value": 1.6}, "emerald": {"stock": 0, "demand": 4, "value": 1.6}, "sapphire": {"stock": 0, "demand": 4, "value": 1.6}}

@@ -26,6 +26,8 @@ const SAVE_PATH := ValCharacterSaves.LEGACY
 const FORTUNE: ValFortune = preload("res://data/economy/adaptive_fortune.tres")
 
 var economy := {}
+var wildlife := {}
+var wildlife_rewards := {}
 var character_data := {}
 var loot_inventory := ValLootInventory.new()
 var active_equipment_class := "Warrior"
@@ -95,6 +97,8 @@ func start_new_game(data: Dictionary) -> void:
 	populations.clear()
 	checkpoints.clear()
 	economy.clear()
+	wildlife.clear()
+	wildlife_rewards.clear()
 	rank_index = 0
 	world_seed = 42017
 	world_day = 0
@@ -265,6 +269,8 @@ func save_playtest() -> Error:
 	save.set_value("character", "rank", rank_index)
 	save.set_value("loot", "inventory", loot_inventory.snapshot())
 	save.set_value("economy", "state", economy)
+	save.set_value("wildlife", "animals", wildlife)
+	save.set_value("wildlife", "rewards", wildlife_rewards)
 	save.set_value("game", "progress", {"achievements": achievements, "reputation": reputation, "quests": quests,
 		"tracked": tracked_quest, "regions": regions, "populations": populations, "checkpoints": checkpoints, "location": location,
 		"world_seed": world_seed, "day": world_day, "day_seconds": day_seconds, "charm": charm_equipped, "dungeon_completed": dungeon_completed})
@@ -314,6 +320,10 @@ func load_playtest(slot := -1) -> Error:
 	charm_equipped = progress.get("charm", save.get_value("equipment", "charm", &"") == CHARM.id)
 	var saved_economy: Variant = save.get_value("economy", "state", {})
 	economy = saved_economy if saved_economy is Dictionary else {}
+	var saved_animals: Variant = save.get_value("wildlife", "animals", {})
+	var saved_rewards: Variant = save.get_value("wildlife", "rewards", {})
+	wildlife = saved_animals if saved_animals is Dictionary else {}
+	wildlife_rewards = saved_rewards if saved_rewards is Dictionary else {}
 	loot_inventory.restore(saved_inventory)
 	if not economy.has("best_gear"):
 		for item in loot_inventory.items:

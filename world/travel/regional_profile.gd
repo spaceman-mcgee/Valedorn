@@ -31,3 +31,5 @@ func difficulty(distance: int) -> int:
 		if distance >= band.x:
 			result = baseline_difficulty + band.y
 	return result
+
+@export var wildlife: ValWildlifeProfile

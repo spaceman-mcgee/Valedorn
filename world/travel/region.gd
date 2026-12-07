@@ -34,6 +34,7 @@ var debug_open := false
 var atlas_layer: TileMapLayer
 var ground_layer: ValCornerGround
 var scan_timer := 0.0
+var wildlife_population: Node2D
 
 @onready var features: Node2D = $Features
 @onready var collision: StaticBody2D = $TerrainCollision
@@ -140,6 +141,7 @@ func _build_geography() -> void:
 	_add_collision(Vector2(bounds.end.x + edge / 2, bounds.get_center().y), Vector2(edge, bounds.size.y))
 	permanent = generator.placements(profile, state.seed_value, 0, true, [])
 	_build_population()
+	_build_wildlife()
 	queue_redraw()
 
 func _paint_ground() -> void:
@@ -171,6 +173,36 @@ func _add_collision(center: Vector2, dimensions: Vector2) -> void:
 	collider.position = center
 	collider.shape = shape
 	collision.add_child(collider)
+
+func _build_wildlife() -> void:
+	if is_instance_valid(wildlife_population):
+		remove_child(wildlife_population)
+		wildlife_population.queue_free()
+	if profile.wildlife == null:
+		return
+	wildlife_population = Node2D.new()
+	add_child(wildlife_population)
+	var config := profile.wildlife
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([state.seed_value, config.seed_offset])
+	var sites: Array[Vector2i] = []
+	for cell in generator.sites:
+		if generator.distances[cell] >= config.minimum_road_distance:
+			sites.append(cell)
+	for index in mini(config.groups, sites.size()):
+		var cell: Vector2i = sites.pop_at(random.randi_range(0, sites.size() - 1))
+		var species := config.choose(random)
+		if species == null:
+			break
+		var group := ValPassiveSpawner.new()
+		group.species = species
+		group.region_id = String(profile.region_id)
+		group.placement_id = "wildlife_%d_%d" % [state.seed_value, index]
+		group.count = config.animals_per_group
+		group.seed_value = config.seed_offset
+		group.position = cell_center(cell)
+		group.walkable = _loot_position_valid
+		wildlife_population.add_child(group)
 
 func _build_population(force_rare := false) -> void:
 	world_loot.clear_drops()
