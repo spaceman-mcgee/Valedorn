@@ -13,3 +13,5 @@ extends Resource
 @export var pickup_radius := 28.0
 ## Each entry has kind and weight. Ordinary items also have id, name and amount.
 @export var entries: Array[Dictionary]
+@export var treasure_pool: ValTreasurePool
+@export var treasure_owner := ""

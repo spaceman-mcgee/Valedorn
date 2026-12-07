@@ -10,12 +10,15 @@ var visual := 0
 var landed := false
 var pickup_blocked := false
 var start: Vector2
+var icon: Texture2D
 
 func _ready() -> void:
 	start = global_position
 	z_index = 4
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon = ValTreasurePool.CATALOG.texture(item.get("id", ""), true)
 	var tier := ValLootService.CATALOG.rarity(item.get("rarity", ""))
-	tint = Color(tier.get("color", "#f3d482"))
+	tint = Color(ValTreasurePool.CATALOG.definitions.get(item.get("id", ""), {}).get("color", tier.get("color", "#f3d482")))
 	visual = 0 if GameState.preferences.values.reduced_effects else tier.get("visual", 0)
 	var sound: Variant = tier.get("drop_sound")
 	if sound is AudioStream:
@@ -43,6 +46,7 @@ func try_pickup(player: Node2D, manual_request: bool) -> bool:
 	if get_world_2d().direct_space_state.intersect_ray(query).has("collider"):
 		return false
 	if GameState.loot_inventory.add(item):
+		GameState.autosave()
 		queue_free()
 		return true
 	pickup_blocked = not GameState.loot_inventory.claimed.has(item.uid)
@@ -82,5 +86,7 @@ func _draw() -> void:
 		var angle := sin(elapsed * 2.0) * 0.35
 		var blade := Vector2.UP.rotated(angle) * 7.0
 		draw_line(center - blade, center + blade, tint, 4, true)
+	elif icon != null:
+		draw_texture(icon, center - icon.get_size() / 2.0)
 	else:
 		draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), tint)

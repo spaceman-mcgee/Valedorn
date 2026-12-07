@@ -16,3 +16,5 @@ extends Resource
 @export_file("*.dialogue") var dialogue_file: String
 @export var dialogue_cue := "start"
 @export var offers_tonics := false
+
+@export var market: ValMarket

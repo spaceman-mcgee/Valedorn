@@ -56,8 +56,16 @@ func turn_in(state: Node, id: String) -> bool:
 		return false
 	var definition: Dictionary = definitions[id]
 	var rewards: Dictionary = definition.rewards
+	if not state.loot_inventory.change_gold(rewards.get("gold", 0), false):
+		return false
 	state.quests[id].complete = true
-	state.loot_inventory.gold += rewards.get("gold", 0)
+	var pool: ValTreasurePool = rewards.get("treasure_pool")
+	if pool != null:
+		var reward := pool.roll(rewards.get("treasure_region", ""), rewards.get("treasure_owner", ""),
+			"quest/" + id, state.world_seed)
+		if not reward.is_empty() and not state.loot_inventory.add(reward):
+			var unclaimed: Dictionary = state.economy.get_or_add("quest_treasure", {})
+			unclaimed[id] = reward
 	state.loot_inventory.changed.emit()
 	state.accomplish("quest", id, rewards.get("xp", 0))
 	for scope in rewards.get("reputation", {}):

@@ -1,0 +1,198 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/economy/treasure_catalog.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+definitions = {
+ "gold": {
+  "name": "Gold",
+  "description": "Standard currency.",
+  "kind": "gold",
+  "value": 1,
+  "stack_limit": 49,
+  "color": "#edc35a",
+  "culture": {
+   "human": 2.0
+  },
+  "regions": {},
+  "sources": [
+   "chest",
+   "enemy",
+   "cache",
+   "ruin",
+   "quest",
+   "encounter"
+  ],
+  "crafting_tags": [],
+  "buyable": false,
+  "sellable": false
+ },
+ "ruby": {
+  "name": "Ruby",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 14,
+  "stack_limit": 49,
+  "color": "#f15b76",
+  "culture": {
+   "goblin": 4.0
+  },
+  "regions": {},
+  "sources": [
+   "chest",
+   "enemy",
+   "cache",
+   "ruin",
+   "quest",
+   "encounter"
+  ],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "emerald": {
+  "name": "Emerald",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 14,
+  "stack_limit": 49,
+  "color": "#63d991",
+  "culture": {
+   "dwarf": 4.0
+  },
+  "regions": {},
+  "sources": [
+   "chest",
+   "enemy",
+   "cache",
+   "ruin",
+   "quest",
+   "encounter"
+  ],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "sapphire": {
+  "name": "Sapphire",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 14,
+  "stack_limit": 49,
+  "color": "#679ef0",
+  "culture": {},
+  "regions": {},
+  "sources": [
+   "chest",
+   "enemy",
+   "cache",
+   "ruin",
+   "quest",
+   "encounter"
+  ],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "amethyst": {
+  "name": "Amethyst",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 21,
+  "stack_limit": 49,
+  "color": "#bd7ef3",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "pearl": {
+  "name": "Pearl",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 21,
+  "stack_limit": 49,
+  "color": "#f1ead5",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "diamond": {
+  "name": "Diamond",
+  "description": "A trade commodity.",
+  "kind": "treasure",
+  "value": 49,
+  "stack_limit": 49,
+  "color": "#baf3fa",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [
+   "gemstone"
+  ],
+  "buyable": true,
+  "sellable": true
+ },
+ "timber": {
+  "name": "Timber",
+  "description": "A trade commodity.",
+  "kind": "material",
+  "value": 7,
+  "stack_limit": 49,
+  "color": "#bd986d",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [],
+  "buyable": true,
+  "sellable": true
+ },
+ "last_breath": {
+  "name": "Last Breath",
+  "description": "Survive a fatal hit with 21 health.",
+  "kind": "fortune",
+  "value": 21,
+  "stack_limit": 49,
+  "color": "#ef847a",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [],
+  "buyable": true,
+  "sellable": false,
+  "effect": "fatal_guard",
+  "health": 21
+ },
+ "fates_favor": {
+  "name": "Fate’s Favor",
+  "description": "Adds one chance in seven to the next eligible cave discovery.",
+  "kind": "fortune",
+  "value": 14,
+  "stack_limit": 49,
+  "color": "#c799eb",
+  "culture": {},
+  "regions": {},
+  "sources": [],
+  "crafting_tags": [],
+  "buyable": true,
+  "sellable": false,
+  "effect": "discovery",
+  "bonus": 1
+ }
+}

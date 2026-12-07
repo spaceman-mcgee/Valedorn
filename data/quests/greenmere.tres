@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://systems/quests/quest_book.gd" id="1"]
 
+[ext_resource type="Resource" path="res://data/economy/quest_treasure.tres" id="treasure"]
+
 [resource]
 script = ExtResource("1")
 definitions = {
@@ -25,6 +27,6 @@ definitions = {
 "location": "Woodland routes",
 "recommended_level": 1,
 "objectives": [{"event": "enemy", "id": "hobgoblin", "count": 3, "text": "Defeat Hobgoblins"}],
-"rewards": {"xp": 70, "gold": 14, "reputation": {"greenmere": 7}}
+"rewards": {"xp": 70, "gold": 14, "treasure_pool": ExtResource("treasure"), "treasure_owner": "human", "treasure_region": "Greenmere", "reputation": {"greenmere": 7}}
 }
 }

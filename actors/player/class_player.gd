@@ -128,6 +128,11 @@ func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
     if dodge_invulnerability_remaining > 0.0:
         return
     health = maxf(0.0, health - float(amount))
+    if health <= 0.0 and GameState.active_player == self:
+        health = ValFortune.prevent_death(GameState.loot_inventory, health, maximum_health)
+        if health > 0.0:
+            dodge_invulnerability_remaining = 0.8
+            GameState.autosave()
     if health <= 0.0:
         if GameState.active_player == self:
             GameState.game_event.emit("death", {})

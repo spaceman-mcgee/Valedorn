@@ -4,4 +4,16 @@ if trusted
 else
 	{{npc_name}}: Welcome to Greenmere. A tonic for the road?
 - Buy a Healing Tonic for {{tonic_price}} gold [#service=tonic] => start
+- What special supplies do you have?
+	{{npc_name}}: These go in your Fortune Slot. I only keep one of each in stock at a time.
+	- Buy Last Breath for {{last_breath["ask"]}} gold [if last_breath["buy"] /] [#service=buy_last_breath] => start
+	- Buy Fate’s Favor for {{fates_favor["ask"]}} gold [if fates_favor["buy"] /] [#service=buy_fates_favor] => start
+	- Back => start
+- What are you buying?
+	{{npc_name}}: My current offers are {{timber["bid"]}} gold for timber, {{ruby["bid"]}} for ruby, {{emerald["bid"]}} for emerald and {{sapphire["bid"]}} for sapphire, while I have budget and demand.
+	- Sell one timber [if timber["sell"] and timber["owned"] /] [#service=sell_timber] => start
+	- Sell one ruby [if ruby["sell"] and ruby["owned"] /] [#service=sell_ruby] => start
+	- Sell one emerald [if emerald["sell"] and emerald["owned"] /] [#service=sell_emerald] => start
+	- Sell one sapphire [if sapphire["sell"] and sapphire["owned"] /] [#service=sell_sapphire] => start
+	- Back => start
 - Farewell => END

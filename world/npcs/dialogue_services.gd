@@ -18,6 +18,8 @@ static func snapshot(identity: Dictionary, profile: ValNpcProfile = null) -> Dic
 				"can_complete": GameState.QUEST_BOOK.ready_to_turn_in(GameState, id)}
 		result.merge({"greeting": profile.greeting, "trusted_greeting": profile.trusted_greeting,
 			"tonic_price": GameState.REPUTATION.price(profile.base_tonic_price, points), "quest_options": quest_options})
+	if profile != null and profile.market != null:
+		result.merge(_market_snapshot(profile.market, result.trusted))
 	return result
 
 static func quest(profile: ValNpcProfile, id: String, complete: bool) -> bool:
@@ -33,6 +35,8 @@ static func quest(profile: ValNpcProfile, id: String, complete: bool) -> bool:
 static func run(action: String, profile: ValNpcProfile) -> String:
 	if profile == null:
 		return ""
+	if action.begins_with("buy_") or action.begins_with("sell_"):
+		return _trade(action, profile)
 	match action:
 		"tonic":
 			if not profile.offers_tonics:
@@ -42,9 +46,40 @@ static func run(action: String, profile: ValNpcProfile) -> String:
 			if inventory.gold < cost:
 				return "Not enough gold."
 			if not inventory.add({"uid": "merchant/%d" % randi(), "kind": "consumable",
-					"id": "tonic", "name": "Healing Tonic", "amount": 1, "origin": profile.settlement, "protected": false}):
+					"id": "tonic", "name": "Healing Tonic", "amount": 1, "origin": profile.settlement, "protected": false}, cost):
 				return "Inventory full."
-			inventory.gold -= cost
-			inventory.changed.emit()
+			GameState.autosave()
 			return "Tonic purchased."
 	return ""
+
+
+static func _market_snapshot(market: ValMarket, trusted: bool) -> Dictionary:
+	var markets: Dictionary = GameState.economy.get_or_add("markets", {})
+	var data := market.record(markets, GameState.world_day)
+	var result := {}
+	for id in market.goods:
+		result[id] = market.quote(id, data, trusted)
+		result[id]["owned"] = _sellable_uid(GameState.loot_inventory, id) != ""
+	return result
+
+static func _sellable_uid(inventory: ValLootInventory, id: String) -> String:
+	for item in inventory.items:
+		if item.get("id") == id and inventory.can_discard(item.uid):
+			return item.uid
+	return ""
+
+static func _trade(action: String, profile: ValNpcProfile) -> String:
+	var market := profile.market
+	if market == null:
+		return "This merchant does not trade commodities."
+	var inventory: ValLootInventory = GameState.loot_inventory
+	var trusted: bool = GameState.reputation.get(profile.settlement, 0) >= GameState.REPUTATION.discount_threshold
+	var markets: Dictionary = GameState.economy.get_or_add("markets", {})
+	var data := market.record(markets, GameState.world_day)
+	var id := action.substr(action.find("_") + 1)
+	var traded := market.buy(inventory, id, data, trusted) if action.begins_with("buy_") \
+		else market.sell(inventory, _sellable_uid(inventory, id), data, trusted)
+	if traded:
+		GameState.autosave()
+		return "Trade complete."
+	return "Trade unavailable. Check your gold, inventory and the merchant’s offer."

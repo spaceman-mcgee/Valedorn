@@ -221,6 +221,10 @@ func _spawn(record: Dictionary) -> void:
 		node.set_physics_process(false)
 	elif rule.kind != ValTravelSpawnRule.Kind.VEGETATION:
 		interactables[node] = record
+		if rule.fortune_cave:
+			var cave: Dictionary = GameState.economy.get("caves", {}).get(_cave_id(record), {})
+			if cave.get("guard_started", false) and not cave.get("guard_defeated", false):
+				_spawn_cave_guard(record, cave)
 
 ## Passability is owned by terrain. A placed landmark may have interaction Areas,
 ## while its physics bodies must leave prevalidated routes open.
@@ -247,6 +251,9 @@ func _configure_actor(node: Node2D, record: Dictionary) -> void:
 
 func _actor_defeated(node: Node2D, record: Dictionary) -> void:
 	actors.erase(node)
+	var player_level: int = entry.active_player.get_node("Progression").level
+	if player_level <= record.difficulty + GameState.FORTUNE.overlevel_allowance:
+		GameState.record_fortune_encounter("%s/%s" % [profile.region_id, record.id])
 	_drop_reward(record, node.global_position, node.get("loot_table") if "loot_table" in node else null,
 		node.get("bonus_loot_table") if "bonus_loot_table" in node else null)
 	_record_consumption(record)
@@ -327,7 +334,10 @@ func _interact() -> void:
 		if journal.has(record.id):
 			notice.text = rule.title + " already discovered"
 			return
-		_drop_reward(record, closest.global_position)
+		if rule.fortune_cave and not _inspect_cave(record, closest.global_position):
+			return
+		if not rule.fortune_cave:
+			_drop_reward(record, closest.global_position)
 		_record_consumption(record)
 		if rule.persistent and rule.kind in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
 			GameState.accomplish("discover", "%s/%s" % [profile.region_id, rule.id], 14)
@@ -336,6 +346,7 @@ func _interact() -> void:
 			interactables.erase(closest)
 			closest.queue_free()
 		_refresh_debug()
+		GameState.autosave()
 		return
 	notice.text = "E: interact with nearby objects · Walk through road exits to travel"
 
@@ -366,11 +377,56 @@ func _drop_reward(record: Dictionary, origin: Vector2, override: ValLootTable = 
 		var source := "%s/%s" % [profile.region_id, claim_key]
 		var modifier := ValEquipmentEffects.discovery(GameState.loot_inventory.equipment_for(GameState.active_equipment_class))
 		var items := ValLootService.generate(reward_table, profile.region_name, record.difficulty, source,
-			hash([state.seed_value, source]), modifier)
+			hash([state.seed_value, source]), modifier, rule.treasure_owner)
 		if not items.is_empty():
 			state.unclaimed_loot[claim_key] = {"items": items, "position": origin,
 				"radius": reward_table.pickup_radius, "manual": reward_table.manual_pickup, "persistent": rule.persistent}
 			world_loot.scatter(items, origin, reward_table.pickup_radius, reward_table.manual_pickup)
+
+func _cave_id(record: Dictionary) -> String:
+	return "%s/%d/%s" % [profile.region_id, state.seed_value, record.id]
+
+func _spawn_cave_guard(record: Dictionary, cave: Dictionary) -> void:
+	var rule: ValTravelSpawnRule = record.rule
+	if rule.cave_guard == null:
+		return
+	var guardian := rule.cave_guard.instantiate() as Node2D
+	guardian.position = cell_center(record.cell)
+	if "respawn_for_testing" in guardian:
+		guardian.set("respawn_for_testing", false)
+	if guardian.has_signal("defeated"):
+		guardian.defeated.connect(func():
+			cave.guard_defeated = true
+			actors.erase(guardian)
+			GameState.autosave(), CONNECT_ONE_SHOT)
+	features.add_child(guardian)
+	actors[guardian] = record
+
+func _inspect_cave(record: Dictionary, origin: Vector2) -> bool:
+	var id := _cave_id(record)
+	var caves: Dictionary = GameState.economy.get_or_add("caves", {})
+	var previously_discovered := caves.has(id)
+	var cave := GameState.FORTUNE.discover(GameState.economy, GameState.loot_inventory, id, state.seed_value)
+	if not previously_discovered:
+		notice.text = ("A sealed chamber shimmers inside." if cave.extraordinary else "You spot a patch of cave mushrooms.") \
+			+ " Press E again to investigate."
+		GameState.autosave()
+		return false
+	var rule: ValTravelSpawnRule = record.rule
+	if cave.extraordinary and rule.cave_guard != null and not cave.get("guard_defeated", false):
+		if not cave.get("guard_started", false):
+			cave.guard_started = true
+			_spawn_cave_guard(record, cave)
+			GameState.autosave()
+		notice.text = "Defeat the cave guardian before opening the cache."
+		return false
+	if not cave.claimed:
+		var table: ValLootTable = preload("res://data/loot/woodland_harvest.tres")
+		if cave.extraordinary:
+			table = preload("res://data/loot/arena_chest.tres")
+		_drop_reward(record, origin, table)
+		cave.claimed = true
+	return true
 
 func _loot_position_valid(point: Vector2) -> bool:
 	var cell := Vector2i((to_local(point) / CELL).floor())

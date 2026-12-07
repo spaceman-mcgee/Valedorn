@@ -9,28 +9,133 @@ var items: Array[Dictionary] = []
 var equipped := {}
 var claimed := {}
 
-func add(item: Dictionary) -> bool:
-	if item.is_empty() or claimed.has(item.uid):
+const MAX_GOLD := 1_000_000_000
+const MAX_QUANTITY := 100_000
+var fortune_slot := {}
+
+func can_change_gold(delta: int) -> bool:
+	return delta >= -gold and delta <= MAX_GOLD - gold
+
+func change_gold(delta: int, notify := true) -> bool:
+	if not can_change_gold(delta):
 		return false
-	if item.kind == "gold":
-		gold += item.amount
-	else:
-		var stack := -1
-		if item.kind not in ["knot", "equipment", "unique", "quest"]:
-			for index in items.size():
-				if items[index].get("id") == item.id and items[index].kind == item.kind:
-					stack = index
-					break
-		if stack >= 0:
-			items[stack].amount += item.amount
-		elif items.size() < capacity:
+	gold += delta
+	if notify:
+		changed.emit()
+	return true
+
+func add(item: Dictionary, gold_cost := 0) -> bool:
+	var uid: String = item.get("uid", "")
+	var kind: String = item.get("kind", "")
+	var id: String = item.get("id", "")
+	var quantity: Variant = item.get("amount", 1)
+	if uid.is_empty() or kind.is_empty() or claimed.has(uid) or not quantity is int \
+			or quantity <= 0 or quantity > MAX_QUANTITY or gold_cost < 0 or gold_cost > gold:
+		return false
+	var delta: int = quantity - gold_cost if kind == "gold" else -gold_cost
+	if not can_change_gold(delta):
+		return false
+	if kind != "gold":
+		if kind in ["knot", "equipment", "unique", "quest"]:
+			if quantity != 1 or items.size() >= capacity:
+				return false
 			items.append(item.duplicate(true))
 		else:
-			return false
-	claimed[item.uid] = true
+			var definition: Dictionary = ValTreasurePool.CATALOG.definitions.get(id, {})
+			var limit := clampi(definition.get("stack_limit", MAX_QUANTITY), 1, MAX_QUANTITY)
+			var available := maxi(0, capacity - items.size()) * limit
+			for stack in items:
+				if stack.get("id") == id and stack.kind == kind and stack.get("protected", false) == item.get("protected", false) \
+						and not stack.get("locked", false):
+					available += maxi(0, limit - int(stack.amount))
+			if available < quantity:
+				return false
+			var remaining: int = quantity
+			for stack in items:
+				if stack.get("id") != id or stack.kind != kind or stack.get("locked", false) \
+						or stack.get("protected", false) != item.get("protected", false):
+					continue
+				var transfer := mini(remaining, maxi(0, limit - int(stack.amount)))
+				stack.amount += transfer
+				remaining -= transfer
+			var part := 0
+			while remaining > 0:
+				var stack := item.duplicate(true)
+				stack.uid = uid if part == 0 else "%s/stack/%d" % [uid, part]
+				stack.amount = mini(limit, remaining)
+				items.append(stack)
+				remaining -= stack.amount
+				part += 1
+	change_gold(delta, false)
+	claimed[uid] = true
 	changed.emit()
 	item_collected.emit(item)
 	return true
+
+func sell_units(uid: String, quantity: int, unit_price: int, notify := true) -> bool:
+	var index := index_of(uid)
+	if index < 0 or quantity <= 0 or quantity > MAX_QUANTITY or unit_price <= 0 or unit_price > MAX_GOLD:
+		return false
+	var item := items[index]
+	if not _can_remove(item) or quantity > item.get("amount", 1) or not change_gold(quantity * unit_price, false):
+		return false
+	if quantity == item.get("amount", 1):
+		items.remove_at(index)
+	else:
+		item.amount -= quantity
+	if notify:
+		changed.emit()
+	return true
+
+func set_fortune(uid: String) -> bool:
+	var index := index_of(uid)
+	if index < 0 or items[index].kind != "fortune" or not _can_remove(items[index]):
+		return false
+	var item := items[index]
+	if not _return_fortune(uid if item.amount == 1 else ""):
+		return false
+	fortune_slot = item.duplicate(true)
+	fortune_slot.amount = 1
+	item.amount -= 1
+	if item.amount == 0:
+		items.erase(item)
+	changed.emit()
+	return true
+
+func _return_fortune(freeing_uid := "") -> bool:
+	if fortune_slot.is_empty():
+		return true
+	for item in items:
+		if item.uid != freeing_uid and item.kind == "fortune" and item.id == fortune_slot.id \
+				and not item.get("locked", false) and item.amount < ValTreasurePool.CATALOG.definitions[item.id].stack_limit:
+			item.amount += 1
+			fortune_slot = {}
+			return true
+	if items.size() >= capacity and freeing_uid.is_empty():
+		return false
+	var returned := fortune_slot.duplicate()
+	if index_of(returned.uid) >= 0:
+		var suffix := 0
+		while index_of("%s/returned/%d" % [returned.uid, suffix]) >= 0:
+			suffix += 1
+		returned.uid = "%s/returned/%d" % [returned.uid, suffix]
+	items.append(returned)
+	fortune_slot = {}
+	return true
+
+func clear_fortune() -> bool:
+	if not _return_fortune():
+		return false
+	changed.emit()
+	return true
+
+func take_fortune(effect: String) -> Dictionary:
+	var definition: Dictionary = ValTreasurePool.CATALOG.definitions.get(fortune_slot.get("id", ""), {})
+	if definition.get("effect") != effect:
+		return {}
+	fortune_slot = {}
+	changed.emit()
+	return definition
 
 func index_of(uid: String) -> int:
 	for index in items.size():
@@ -72,10 +177,7 @@ func sell(uid: String) -> bool:
 	var price := _sale_price(items[index])
 	if price == 0:
 		return false
-	gold += price
-	items.remove_at(index)
-	changed.emit()
-	return true
+	return sell_units(uid, 1, price)
 
 func sale_quote() -> Dictionary:
 	var prices := {}
@@ -88,10 +190,14 @@ func sale_quote() -> Dictionary:
 func sell_all(quoted_prices: Dictionary) -> bool:
 	if quoted_prices.is_empty() or quoted_prices != sale_quote():
 		return false
+	var total := 0
+	for price in quoted_prices.values():
+		total += int(price)
+	if not change_gold(total, false):
+		return false
 	for index in range(items.size() - 1, -1, -1):
 		var uid: String = items[index].uid
 		if quoted_prices.has(uid):
-			gold += int(quoted_prices[uid])
 			items.remove_at(index)
 	changed.emit()
 	return true
@@ -135,11 +241,12 @@ func consume_one(id: String) -> bool:
 	return false
 
 func snapshot() -> Dictionary:
-	return {"gold": gold, "items": items, "equipped": equipped, "claimed": claimed}.duplicate(true)
+	return {"gold": gold, "items": items, "equipped": equipped, "claimed": claimed, "fortune_slot": fortune_slot}.duplicate(true)
 
 func restore(data: Dictionary) -> void:
-	gold = data.get("gold", 0)
-	items.assign(data.get("items", []))
+	gold = clampi(data.get("gold", 0), 0, MAX_GOLD)
+	fortune_slot = data.get("fortune_slot", {}).duplicate(true)
+	items.assign(data.get("items", []).duplicate(true))
 	equipped = data.get("equipped", {}).duplicate(true)
 	claimed = data.get("claimed", {}).duplicate(true)
 	changed.emit()

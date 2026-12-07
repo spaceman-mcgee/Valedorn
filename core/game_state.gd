@@ -23,6 +23,9 @@ const QUEST_BOOK: ValQuestBook = preload("res://data/quests/greenmere.tres")
 const REPUTATION: ValReputationRules = preload("res://data/progression/reputation.tres")
 const SAVE_PATH := ValCharacterSaves.LEGACY
 
+const FORTUNE: ValFortune = preload("res://data/economy/adaptive_fortune.tres")
+
+var economy := {}
 var character_data := {}
 var loot_inventory := ValLootInventory.new()
 var active_equipment_class := "Warrior"
@@ -53,8 +56,21 @@ func _ready() -> void:
 	preferences.load_preferences()
 	game_event.connect(func(kind: String, payload: Dictionary): QUEST_BOOK.on_event(self, kind, payload))
 	loot_inventory.item_collected.connect(func(item: Dictionary):
+		record_gear(item)
 		game_event.emit("collect", {"id": item.get("id", item.kind), "kind": item.kind,
 			"name": item.get("name", "Gold"), "amount": item.get("amount", 1)}))
+
+func record_gear(item: Dictionary) -> void:
+	var level := 1
+	if is_instance_valid(active_player):
+		level = active_player.get_node("Progression").level
+	FORTUNE.record_equipment(economy, item, active_equipment_class, level)
+
+func record_fortune_encounter(id: String) -> void:
+	var encounters: Dictionary = economy.get_or_add("encounters", {})
+	if not encounters.has(id):
+		encounters[id] = true
+		economy.stagnation = mini(100000, int(economy.get("stagnation", 0)) + 1)
 
 func _process(delta: float) -> void:
 	if active_slot <= 0 or not is_instance_valid(active_player) or seconds_per_day <= 0:
@@ -78,6 +94,7 @@ func start_new_game(data: Dictionary) -> void:
 	regions.clear()
 	populations.clear()
 	checkpoints.clear()
+	economy.clear()
 	rank_index = 0
 	world_seed = 42017
 	world_day = 0
@@ -247,6 +264,7 @@ func save_playtest() -> Error:
 	save.set_value("character", "vitals", vitals)
 	save.set_value("character", "rank", rank_index)
 	save.set_value("loot", "inventory", loot_inventory.snapshot())
+	save.set_value("economy", "state", economy)
 	save.set_value("game", "progress", {"achievements": achievements, "reputation": reputation, "quests": quests,
 		"tracked": tracked_quest, "regions": regions, "populations": populations, "checkpoints": checkpoints, "location": location,
 		"world_seed": world_seed, "day": world_day, "day_seconds": day_seconds, "charm": charm_equipped, "dungeon_completed": dungeon_completed})
@@ -294,7 +312,12 @@ func load_playtest(slot := -1) -> Error:
 	day_seconds = progress.get("day_seconds", 0.0)
 	dungeon_completed = progress.get("dungeon_completed", save.get_value("quests", "guardian_depths_completed", false))
 	charm_equipped = progress.get("charm", save.get_value("equipment", "charm", &"") == CHARM.id)
+	var saved_economy: Variant = save.get_value("economy", "state", {})
+	economy = saved_economy if saved_economy is Dictionary else {}
 	loot_inventory.restore(saved_inventory)
+	if not economy.has("best_gear"):
+		for item in loot_inventory.items:
+			record_gear(item)
 	if version == 1:
 		_import_legacy_regions()
 	return OK

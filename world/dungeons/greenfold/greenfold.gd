@@ -100,6 +100,8 @@ func _load_layer(next_layer: int) -> void:
 		checkpoint_chest = SUPPLY_CHEST.instantiate()
 		checkpoint_chest.position = Vector2(248, 166)
 		checkpoint_room.add_child(checkpoint_chest)
+		if GameState.economy.get("treasure_sources", {}).has(_checkpoint_source()):
+			_open_checkpoint_chest()
 		if GameState.accomplish("checkpoint", "greenfold_%d" % layer, 35):
 			GameState.autosave()
 	_refresh_status()
@@ -155,6 +157,14 @@ func _warden_defeated() -> void:
 		GameState.add_reputation("world", 7)
 		GameState.autosave()
 
+func _checkpoint_source() -> String:
+	return "greenfold/checkpoint/%d/%d" % [run_seed, layer]
+
+func _open_checkpoint_chest() -> void:
+	world_loot.rewards(ValWorldLoot.CHEST_TABLE, checkpoint_chest.global_position, "Greenfold", layer,
+		_checkpoint_source(), hash([run_seed, layer]), [], true)
+	checkpoint_chest.hide()
+
 func _on_enemy_defeated(enemy: Node2D) -> void:
 	var table: ValLootTable = enemy.loot_table if enemy.loot_table != null else ValWorldLoot.ENEMY_TABLE
 	world_loot.rewards(table, enemy.global_position, "Greenfold", layer, "greenfold/guardian", randi())
@@ -184,9 +194,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_load_layer(checkpoint_layer)
 		KEY_E:
 			if is_instance_valid(checkpoint_chest) and checkpoint_chest.visible and entry.active_player.global_position.distance_to(checkpoint_chest.global_position) <= EXIT_RANGE:
-				world_loot.rewards(ValWorldLoot.CHEST_TABLE, checkpoint_chest.global_position, "Greenfold", layer,
-					"greenfold/checkpoint", randi())
-				checkpoint_chest.hide()
+				_open_checkpoint_chest()
 				return
 			var exit_position := trail_exit.global_position + trail_exit.size / 2.0
 			if completed or remaining_enemies > 0 or entry.active_player.global_position.distance_to(exit_position) > EXIT_RANGE:

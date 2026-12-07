@@ -14,16 +14,14 @@ static func pick_rarity(random: RandomNumberGenerator, pool: String, modifier :=
 	return fallback
 
 static func generate(table: ValLootTable, origin: String, level: int, source: String, seed_value: int,
-		discovery_modifier := 1.0) -> Array[Dictionary]:
+		discovery_modifier := 1.0, owner := "") -> Array[Dictionary]:
 	var random := RandomNumberGenerator.new()
 	random.seed = seed_value
 	var result: Array[Dictionary] = []
 	var total := 0
 	for entry in table.entries:
 		total += maxi(0, entry.weight)
-	if total <= 0:
-		return result
-	for index in table.rolls:
+	for index in (table.rolls if total > 0 else 0):
 		if not ValChance.roll(random, table.drop_chance.x, table.drop_chance.y, discovery_modifier):
 			continue
 		var ticket := random.randi_range(1, total)
@@ -46,6 +44,10 @@ static func generate(table: ValLootTable, origin: String, level: int, source: St
 				item.merge({"uid": uid, "origin": origin, "protected": entry.get("protected", false)})
 				result.append(item)
 			break
+	if table.treasure_pool != null:
+		var treasure := table.treasure_pool.roll(origin, owner if not owner.is_empty() else table.treasure_owner, source, seed_value)
+		if not treasure.is_empty():
+			result.append(treasure)
 	return result
 
 static func make_knot(table: ValLootTable, tier: String, origin: String, level: int, uid: String,

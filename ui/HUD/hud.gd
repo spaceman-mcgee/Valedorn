@@ -31,11 +31,13 @@ var actor: Node2D
 var stats: Label
 var tracked: Label
 var notice: Label
+var fortune_label: Label
 var notice_timeout := 0.0
 var hud_update := 0.0
 
 func _ready() -> void:
 	stats = _hud_label(Vector2(16, 410))
+	fortune_label = _hud_label(Vector2(16, 432))
 	tracked = _hud_label(Vector2(700, 36))
 	notice = _hud_label(Vector2(16, 368))
 	add_child(preload("res://ui/HUD/session_menus.gd").new())
@@ -70,6 +72,7 @@ func _process(delta: float) -> void:
 			tonics += item.amount
 	stats.text = "HP %d/%d   Energy %d/%d   Gold %d   Q Tonic ×%d   1 Ability   J Journal   P Pause" % [
 		actor.get("health"), health_cap, energy, energy_cap, GameState.loot_inventory.gold, tonics]
+	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
 	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
 	level_label.text = "Level %d · %s%s" % [progression.level, GameState.rank_definition().name,
 		"" if barrier.is_empty() else " · " + barrier]

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://world/greenmere/npc_profile.gd" id="1"]
 
+[ext_resource type="Resource" path="res://data/economy/road_market.tres" id="market"]
+
 [resource]
 script = ExtResource("1")
 id = "scout_rowan"
@@ -14,3 +16,5 @@ occupation = "Scout"
 dialogue_file = "res://data/dialogue/rowan.dialogue"
 offers_tonics = true
 appearance = {"tint": Color(0.91, 0.83, 0.65, 1), "held": "res://data/animation/briar_blade.tres"}
+
+market = ExtResource("market")

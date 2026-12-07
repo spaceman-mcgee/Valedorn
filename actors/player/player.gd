@@ -519,6 +519,10 @@ func take_damage(
 		return
 
 	health = maxi(0, health - amount)
+	if health <= 0 and GameState.active_player == self:
+		health = roundi(ValFortune.prevent_death(GameState.loot_inventory, health, max_health))
+		if health > 0:
+			GameState.autosave()
 	invulnerability_timer = 0.8
 	hurt_animation_timer = hurt_animation_duration
 	# Stop attacking when struck.
