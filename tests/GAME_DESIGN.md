@@ -153,3 +153,13 @@ tradeable gems; amethyst, pearl and diamond are reserved content. Cultural
 tendencies and market prices are data, and the examples establish no permanent
 lore. See [Economy, Treasure and Fortune](ECONOMY_TREASURE_FORTUNE.md) for
 configuration, provisional values, artwork paths and playtesting.
+
+## Passive creatures and ambient wildlife
+
+Passive animals use shared species definitions, weighted appearances and
+scene-local placement groups. Greenmere chickens peck, wander and flee.
+They yield one feather on defeat and award no combat XP. Horses graze and
+can startle nearby, with protected livestock excluded from combat damage.
+Character saves retain animal homes, appearances, respawn deadlines and
+uncollected feathers. See [Passive creature authoring](wildlife/README.md)
+for the lab, Inspector settings, and artwork workflow.
