@@ -31,3 +31,13 @@ Put the original sheet and TileSet under `assets/tiles/<biome>/`. For a corner-p
 - **F7** from the arena opens **Greenfold**. Compare branches and clearing shapes as you progress. Use the existing layer entrance and checkpoint controls.
 - **F9** from the arena opens **Greenmere**. To author the settlement, edit the `Ground` and `Plaza` layers in `world/greenmere/greenmere.tscn`.
 - Run `godot --headless --script tests/smoke/terrain_production.gd` after import for the exact corner-pattern and fixed-road regression checks.
+
+## Cave placeholder art
+
+Greenfold and the original dungeon prototype use
+`assets/tiles/cave/cave_ground.tres`. It slices the supplied 128×128
+`assets/tiles/cave_tilemap.png` into sixteen 32×32 Match Corners tiles.
+The existing corner painter renders room floor and rock transitions.
+Room collision and door openings still come from the dungeon room code.
+Greenfold's scene can switch back to the forest by clearing Cave Presentation
+and assigning the existing grass and dirt palette.

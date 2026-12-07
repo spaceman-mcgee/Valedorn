@@ -1,6 +1,7 @@
 extends SceneTree
 
 const REFERENCE := "res://tests/tile_testing/terrain_test.tscn"
+const CAVE := "res://assets/tiles/cave/cave_ground.tres"
 const REGION := "res://world/travel/greenmere/greenmere_road.tscn"
 const PALETTE := "res://assets/tiles/greenmere/terrain_test_grass_dirt.tres"
 const CORNERS := [TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER, TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER,
@@ -34,6 +35,20 @@ func run() -> void:
 			if data.get_terrain_peering_bit(CORNERS[index]) != samples.get(cell + OFFSETS[index], 0):
 				fail("Output corners did not match logical ground")
 				return
+
+	var cave := load(CAVE) as TileSet
+	if cave.tile_size != Vector2i(32, 32) or cave.get_terrain_set_mode(0) != TileSet.TERRAIN_MODE_MATCH_CORNERS \
+			or not painter.paint(cave, samples):
+		fail("Cave atlas did not supply every 32×32 corner pattern")
+		return
+	for scene in ["res://world/dungeons/dungeon.tscn", "res://world/dungeons/greenfold/greenfold.tscn"]:
+		change_scene_to_file(scene)
+		await scene_changed
+		var cave_ground := current_scene.get_node("GroundArt") as TileMapLayer
+		if cave_ground.tile_set != cave or cave_ground.collision_enabled or cave_ground.navigation_enabled \
+				or cave_ground.get_used_cells().is_empty():
+			fail("Dungeon did not render a visual-only cave layer")
+			return
 
 	change_scene_to_file(REGION)
 	await scene_changed

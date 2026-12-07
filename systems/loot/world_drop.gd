@@ -11,14 +11,20 @@ var landed := false
 var pickup_blocked := false
 var start: Vector2
 var icon: Texture2D
+var animation_frames: SpriteFrames
+const PICKUP_ANIMATION := &"spin"
 
 func _ready() -> void:
 	start = global_position
 	z_index = 4
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	icon = ValTreasurePool.CATALOG.texture(item.get("id", ""), true)
+	var id: String = item.get("id", "gold" if item.kind == "gold" else "")
+	var definition: Dictionary = ValTreasurePool.CATALOG.definitions.get(id, {})
+	icon = ValTreasurePool.CATALOG.texture(id, true)
+	if not GameState.preferences.values.reduced_effects:
+		animation_frames = definition.get("world_animation")
 	var tier := ValLootService.CATALOG.rarity(item.get("rarity", ""))
-	tint = Color(ValTreasurePool.CATALOG.definitions.get(item.get("id", ""), {}).get("color", tier.get("color", "#f3d482")))
+	tint = Color(definition.get("color", tier.get("color", "#f3d482")))
 	visual = 0 if GameState.preferences.values.reduced_effects else tier.get("visual", 0)
 	var sound: Variant = tier.get("drop_sound")
 	if sound is AudioStream:
@@ -86,7 +92,14 @@ func _draw() -> void:
 		var angle := sin(elapsed * 2.0) * 0.35
 		var blade := Vector2.UP.rotated(angle) * 7.0
 		draw_line(center - blade, center + blade, tint, 4, true)
-	elif icon != null:
-		draw_texture(icon, center - icon.get_size() / 2.0)
 	else:
-		draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), tint)
+		var texture := icon
+		if animation_frames != null and animation_frames.has_animation(PICKUP_ANIMATION):
+			var count := animation_frames.get_frame_count(PICKUP_ANIMATION)
+			if count > 0:
+				var frame := floori(elapsed * animation_frames.get_animation_speed(PICKUP_ANIMATION)) % count
+				texture = animation_frames.get_frame_texture(PICKUP_ANIMATION, frame)
+		if texture != null:
+			draw_texture(texture, (center - texture.get_size() / 2.0).round())
+		else:
+			draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), tint)

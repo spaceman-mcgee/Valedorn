@@ -18,6 +18,12 @@ func run() -> void:
 	check(game.create_character({"name": "Treasure test", "class_id": "Warrior"}) == OK, "Create save")
 	var bag: ValLootInventory = game.loot_inventory
 	var catalog := ValTreasurePool.CATALOG
+	var frames: SpriteFrames = catalog.definitions.gold.world_animation
+	var coin := catalog.texture("gold") as AtlasTexture
+	check(coin.region == Rect2(0, 0, 32, 32) and frames.get_frame_count(&"spin") == 8, "Coin artwork configuration")
+	for index in 8:
+		var frame := frames.get_frame_texture(&"spin", index) as AtlasTexture
+		check(frame.atlas == coin.atlas and frame.region == Rect2(index * 32, 0, 32, 32), "Coin atlas frame order")
 	check(not bag.change_gold(-1) and not bag.change_gold(9223372036854775807), "Reject invalid gold")
 	check(bag.change_gold(147), "Grant gold")
 	check(bag.add(catalog.item("ruby", 50, "ruby_a", "Test")), "Split into capped stacks")

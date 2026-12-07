@@ -32,7 +32,7 @@ illustrations can be separate source art. Each definition currently selects
 one world sprite, with the inventory icon as fallback. The inventory
 balance uses the gold icon. Loot drops use nearest-neighbor sampling at
 native size. Item rows inherit the project's nearest-neighbor setting.
-Missing artwork uses tinted placeholder squares for drops and text labels
+The gold artwork uses the eight-frame sheet at `assets/gold.png`. Missing gemstone artwork uses tinted placeholder squares for drops and text labels
 in the inventory.
 
 ### Loot and transactions

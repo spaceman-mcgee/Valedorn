@@ -2,10 +2,15 @@
 
 [ext_resource type="Script" path="res://systems/economy/treasure_catalog.gd" id="1"]
 
+[ext_resource type="AtlasTexture" path="res://assets/items/treasure/gold_icon.tres" id="coin_icon"]
+[ext_resource type="SpriteFrames" path="res://assets/items/treasure/gold_spin.tres" id="coin_spin"]
+
 [resource]
 script = ExtResource("1")
 definitions = {
  "gold": {
+  "icon": ExtResource("coin_icon"),
+  "world_animation": ExtResource("coin_spin"),
   "name": "Gold",
   "description": "Standard currency.",
   "kind": "gold",

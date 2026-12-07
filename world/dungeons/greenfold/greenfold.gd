@@ -9,6 +9,7 @@ const TREE = preload("res://assets/tiles/tree.png")
 const EXIT_RANGE := 46.0
 
 @export var ground_palette: TileSet = preload("res://assets/tiles/greenmere/terrain_test_grass_dirt.tres")
+@export var cave_presentation := false
 @export var ground_terrain_set := 0
 @export var grass_terrain := 0
 @export var path_terrain := 1
@@ -71,10 +72,14 @@ func _load_layer(next_layer: int) -> void:
 		room.position = Vector2(cell * ValDungeonRoom.SIZE)
 		var doors := layout.doors_at(cell)
 		var art_seed := hash([run_seed, layer, cell])
-		room.build(doors, [], Color("#233d2d"), art_seed, false)
-		TRAILS.add_room(surfaces, cell * room_size, room_size, doors, art_seed)
+		var wall_color := Color("#453530") if cave_presentation else Color("#233d2d")
+		room.build(doors, [], wall_color, art_seed, false)
+		if cave_presentation:
+			ValGroundPainter.fill_rect(surfaces, Rect2i(cell * room_size, room_size), 1)
+		else:
+			TRAILS.add_room(surfaces, cell * room_size, room_size, doors, art_seed)
+			_add_forest_art(room)
 		rooms.add_child(room)
-		_add_forest_art(room)
 		if cell == Vector2i.ZERO:
 			_place_player(room.get_node("EntrySpawn").global_position)
 		else:
