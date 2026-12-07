@@ -138,3 +138,18 @@ Bodies animate shared actions. Equipment definitions supply separate art and gri
 ## Greenmere conversations and population
 
 Major and minor NPCs use authored Dialogue Manager files. Rowan retains the quest and merchant interactions, Mera provides a second permanent shopkeeper, and Merriwick opens the existing Fateweaver interface. Ambient townsfolk reuse shared character visuals and draw authored responses from occupation, personality, reputation and story rules. Character saves retain residents and recent dialogue, and visitors refresh on an in-game interval. See the [NPC and dialogue authoring guide](npcs/README.md).
+
+## Wealth, trade and adaptive fortune
+
+Adventurer, Merchant, Artisan and Explorer describe compatible playstyles.
+Every combat class can pursue any combination. Combat earns respect,
+reputation opens doors, wealth buys optional opportunities, and fortune
+improves the odds of discovering an opportunity the player still has to earn.
+
+The prototype adds gemstone stacks, cultural treasure preferences, finite
+merchant stock and demand, the Fortune Slot, and a seeded woodland cave
+encounter. Gold is the standardized currency. Ruby, emerald and sapphire are
+tradeable gems; amethyst, pearl and diamond are reserved content. Cultural
+tendencies and market prices are data, and the examples establish no permanent
+lore. See [Economy, Treasure and Fortune](ECONOMY_TREASURE_FORTUNE.md) for
+configuration, provisional values, artwork paths and playtesting.

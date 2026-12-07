@@ -117,10 +117,12 @@ func run() -> void:
 	var before_guardians: int = current_scene.remaining_enemies
 	guardian.get_node("Hurtbox").take_damage(guardian.health)
 	await process_frame
-	if current_scene.remaining_enemies != before_guardians - 1 or current_scene.world_loot.get_child_count() != 1:
+	var guardian_knots: Array = current_scene.world_loot.get_children().filter(
+		func(drop: Node): return drop.item.kind == "knot")
+	if current_scene.remaining_enemies != before_guardians - 1 or guardian_knots.size() != 1:
 		fail("Greenfold's normal enemy damage receiver did not spawn loot and advance the objective")
 		return
-	if current_scene.world_loot.get_child(0).item.origin != "Greenfold":
+	if guardian_knots[0].item.origin != "Greenfold":
 		fail("Dungeon Fateknot did not record its origin")
 		return
 
