@@ -14,7 +14,10 @@ extends Node2D
 @export var movement_bounds := Rect2()
 @export var activation_distance := 540.0
 @export var fixed_variant := -1
+@export var start_foraging := false
+@export_enum("Species timer", "Never", "Regional refresh") var respawn_policy := 0
 
+var refresh_epoch: Callable
 var walkable: Callable
 var active := {}
 var pending_loot: ValWorldLoot
@@ -30,6 +33,7 @@ func _ready() -> void:
 	pending_loot = ValWorldLoot.new()
 	pending_loot.valid_position = _allowed
 	add_child(pending_loot)
+	tick = float(posmod(hash(identity_prefix()), 500)) / 1000.0
 	call_deferred("restore_population")
 
 func clock_hours() -> float:
@@ -53,8 +57,7 @@ func restore_population() -> void:
 			record = {"home": to_local(home), "variant": _pick_variant(random), "generation": 0, "alive": true}
 			GameState.wildlife[identity] = record
 		if not record.alive:
-			var due: float = record.get("respawn_at", -1.0)
-			if due < 0.0 or clock_hours() < due:
+			if not _respawn_due(record):
 				continue
 			if not _clear_home(to_global(record.home)):
 				continue
@@ -64,6 +67,7 @@ func restore_population() -> void:
 			continue
 		var actor := ValPassiveCreature.new()
 		actor.species = species
+		actor.start_foraging = start_foraging
 		actor.identity = identity
 		actor.position = record.home
 		actor.home = to_global(record.home)
@@ -146,12 +150,23 @@ func _pick_variant(random: RandomNumberGenerator) -> int:
 			return index
 	return -1
 
+func _respawn_due(record: Dictionary) -> bool:
+	if respawn_policy == 1:
+		return false
+	if record.has("respawn_epoch"):
+		return refresh_epoch.is_valid() and refresh_epoch.call() >= record.respawn_epoch
+	var due: float = record.get("respawn_at", -1.0)
+	return due >= 0.0 and clock_hours() >= due
+
 func _on_defeated(creature: ValPassiveCreature) -> void:
 	active.erase(creature.identity)
 	var record: Dictionary = GameState.wildlife[creature.identity]
 	record.alive = false
 	var delay := species.respawn_hours if respawn_hours < 0.0 else respawn_hours
-	record.respawn_at = clock_hours() + delay if delay > 0.0 else -1.0
+	record.erase("respawn_epoch")
+	record.respawn_at = clock_hours() + delay if delay > 0.0 and respawn_policy == 0 else -1.0
+	if respawn_policy == 2 and refresh_epoch.is_valid():
+		record.respawn_epoch = int(refresh_epoch.call()) + 1
 	if species.loot != null:
 		var source := "%s/%d" % [creature.identity, record.generation]
 		var items := ValLootService.generate(species.loot, region_id, 1, source, hash(source))

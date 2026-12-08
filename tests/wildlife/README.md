@@ -16,7 +16,8 @@ world physics layer. They do not physically block players or NPCs.
    positions the sprite above the animal's ground contact point.
 4. Set **Directions** to Static, Four, or Eight. By default the controller
    looks for `idle`, `walk`, `peck` or `graze`, `startled`, `flee`,
-   and `hurt`. Four-direction animations use `_n`, `_e`, `_s`, and
+   and `hurt`, `investigate`, and `defeat`. Set **Defeat Animation Seconds**
+   to show a supplied defeat animation before the animal is removed. Four-direction animations use `_n`, `_e`, `_s`, and
    `_w`. Eight-direction animations add `_ne`, `_se`, `_sw`, and `_nw`.
    **Animations** maps any of the default names to your own stems. With
    **Mirror West**, missing western directions can mirror matching eastern
@@ -27,11 +28,11 @@ world physics layer. They do not physically block players or NPCs.
    order to preserve the appearance of saved animals.
 6. Tune **Speed**, **Acceleration**, **Idle Seconds**, **Wander Seconds**,
    **Wander Radius**, **Forage Chance**, and **Forage Animation**. Tune
-   **Awareness Radius**, **Flee Distance**, and **Flee Speed** for reactions.
+   **Awareness Radius**, **Nearby Reaction**, **Flee Distance**, and **Flee Speed** for reactions. Nearby Reaction can startle, flee, investigate, or ignore. The species also controls forage, hurt, startle, flee, and investigation durations.
    A candidate movement segment must stay in its allowed area and pass a
    solid-world collision sweep.
-7. Set **Damageable** off for protected livestock. These animals expose
-   no combat hurtbox. Damageable creatures use **Max Health** and can
+7. The Protected Domestic category always disables the combat hurtbox.
+   For other categories, use the **Damageable** toggle. Damageable creatures use **Max Health** and can
    receive a **Loot** resource. Use `data/wildlife/chicken_loot.tres` as
    the pattern. Its feather quantity is controlled by the entry's `amount`.
    The default defeat effect is `actors/wildlife/poof.tscn`.
@@ -49,7 +50,9 @@ within a region. Bounds are an optional rectangle relative to the
 spawner. Keep the node axis-aligned and at its default scale. The editor
 draws spawn and movement guides. **Wander Radius** and **Respawn Hours**
 default to the species values when set to −1. **Fixed Variant** uses
-weighted selection when set to −1. **Activation Distance** controls
+weighted selection when set to −1. **Start Foraging** starts the group
+in its graze or peck state. **Respawn Policy** can use the species timer
+or disable respawn. **Activation Distance** controls
 when distant animals pause their movement and sprite playback.
 
 Greenmere contains handcrafted placements named `FarmChickens` and
@@ -57,7 +60,9 @@ Greenmere contains handcrafted placements named `FarmChickens` and
 `ValWildlifeProfile` to **Wildlife** on the regional profile. Copy
 `data/wildlife/greenmere_road_example.tres` to get started. Each group
 uses a reachable wilderness site and a weighted species selection.
-The example is available for testing in the Inspector. Handcrafted
+The example is available for testing in the Inspector. Enable **Respawn On Refresh**
+to restore defeated groups at the next eligible regional refresh rather than
+after a time delay. Handcrafted
 placements use their own IDs and are independent of generated groups.
 
 ## Save behavior and limits

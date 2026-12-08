@@ -163,3 +163,7 @@ can startle nearby, with protected livestock excluded from combat damage.
 Character saves retain animal homes, appearances, respawn deadlines and
 uncollected feathers. See [Passive creature authoring](wildlife/README.md)
 for the lab, Inspector settings, and artwork workflow.
+
+Species can investigate, startle, flee, or ignore nearby danger. Spawners
+can restore a group on its own timer, keep defeats permanent, or wait for
+the next eligible regional refresh.

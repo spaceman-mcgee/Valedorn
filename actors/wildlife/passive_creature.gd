@@ -4,8 +4,9 @@ extends CharacterBody2D
 signal defeated(creature: ValPassiveCreature)
 
 const HURTBOX := preload("res://actors/enemies/enemy_hurtbox.gd")
-enum State { IDLE, WANDER, FORAGE, STARTLED, FLEE, RETURN, HURT, DEFEATED }
+enum State { IDLE, WANDER, FORAGE, STARTLED, FLEE, RETURN, HURT, DEFEATED, INVESTIGATE }
 
+var start_foraging := false
 var species: ValPassiveSpecies
 var identity := ""
 var variant_index := -1
@@ -33,7 +34,7 @@ func _ready() -> void:
 	var shape := CircleShape2D.new()
 	shape.radius = species.collision_radius
 	add_child(_shape(shape))
-	if species.damageable:
+	if species.can_take_damage():
 		hurtbox = Area2D.new()
 		hurtbox.name = "Hurtbox"
 		hurtbox.set_script(HURTBOX)
@@ -55,6 +56,8 @@ func _ready() -> void:
 	add_child(sprite)
 	add_child(static_sprite)
 	_enter_idle()
+	if start_foraging:
+		_enter_forage()
 	_update_visual()
 
 func _shape(shape: Shape2D) -> CollisionShape2D:
@@ -65,6 +68,10 @@ func _shape(shape: Shape2D) -> CollisionShape2D:
 func _enter_idle() -> void:
 	state = State.IDLE
 	seconds = random.randf_range(species.idle_seconds.x, species.idle_seconds.y)
+
+func _enter_forage() -> void:
+	state = State.FORAGE
+	seconds = random.randf_range(species.forage_seconds.x, species.forage_seconds.y)
 
 func _valid_step(point: Vector2) -> bool:
 	return home.distance_squared_to(point) <= radius * radius \
@@ -98,8 +105,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			if seconds <= 0:
 				if ValChance.roll(random, species.forage_chance.x, species.forage_chance.y):
-					state = State.FORAGE
-					seconds = 0.65 + random.randf()
+					_enter_forage()
 				elif _choose_destination(false):
 					state = State.WANDER
 					seconds = random.randf_range(species.wander_seconds.x, species.wander_seconds.y)
@@ -109,7 +115,7 @@ func _physics_process(delta: float) -> void:
 			if seconds <= 0:
 				if state == State.HURT and _choose_destination(true):
 					state = State.FLEE
-					seconds = 1.4
+					seconds = species.flee_seconds
 				else:
 					_enter_idle()
 		State.FLEE:
@@ -118,16 +124,16 @@ func _physics_process(delta: float) -> void:
 				state = State.RETURN
 				destination = home
 				seconds = 4.0
-		State.WANDER, State.RETURN:
+		State.WANDER, State.RETURN, State.INVESTIGATE:
 			if seconds <= 0 or global_position.distance_squared_to(destination) < 9.0:
 				_enter_idle()
-	var moving := state in [State.WANDER, State.FLEE, State.RETURN]
+	var moving := state in [State.WANDER, State.FLEE, State.RETURN, State.INVESTIGATE]
 	var desired := global_position.direction_to(destination) * speed if moving else Vector2.ZERO
 	velocity = velocity.move_toward(desired, species.acceleration * delta)
 	if moving and not desired.is_zero_approx():
 		direction = desired.normalized()
 	if not velocity.is_zero_approx():
-		if not _valid_step(global_position + velocity * delta) or move_and_slide():
+		if not _valid_step(global_position + velocity * delta) or move_and_collide(velocity * delta) != null:
 			velocity = Vector2.ZERO
 			if moving:
 				_enter_idle()
@@ -138,8 +144,22 @@ func react(point: Vector2) -> void:
 			or global_position.distance_squared_to(point) > species.awareness_radius ** 2:
 		return
 	threat = point
-	state = State.HURT if species.damageable else State.STARTLED
-	seconds = 0.19 if species.damageable else 0.55
+	match species.nearby_reaction:
+		ValPassiveSpecies.Reaction.IGNORE:
+			return
+		ValPassiveSpecies.Reaction.FLEE:
+			state = State.HURT
+			seconds = species.hurt_seconds
+		ValPassiveSpecies.Reaction.INVESTIGATE:
+			var step := (point - global_position).limit_length(radius / 2.0)
+			if not _valid_step(global_position + step) or test_move(global_transform, step):
+				return
+			destination = global_position + step
+			state = State.INVESTIGATE
+			seconds = species.investigation_seconds
+		_:
+			state = State.STARTLED
+			seconds = species.startled_seconds
 	if species.reaction_sound != null:
 		var audio := AudioStreamPlayer2D.new()
 		audio.stream = species.reaction_sound
@@ -149,12 +169,12 @@ func react(point: Vector2) -> void:
 		audio.play()
 
 func take_damage(amount: int) -> void:
-	if not species.damageable or state == State.DEFEATED or amount <= 0:
+	if not species.can_take_damage() or state == State.DEFEATED or amount <= 0:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	var point := player.global_position if player != null else global_position
 	state = State.HURT
-	seconds = 0.19
+	seconds = species.hurt_seconds
 	threat = point
 	# Hits are infrequent. Only currently loaded wildlife receives this local event.
 	for other: ValPassiveCreature in get_tree().get_nodes_in_group("passive_wildlife"):
@@ -167,12 +187,13 @@ func take_damage(amount: int) -> void:
 	velocity = Vector2.ZERO
 	hurtbox.set_deferred("collision_layer", 0)
 	set_physics_process(false)
-	hide()
 	defeated.emit(self)
+	if species.defeat_animation_seconds > 0.0 and _update_visual():
+		await get_tree().create_timer(species.defeat_animation_seconds, false).timeout
 	queue_free()
 
-func _update_visual() -> void:
-	var stems := ["idle", "walk", species.forage_animation, "startled", "flee", "walk", "hurt", "defeat"]
+func _update_visual() -> bool:
+	var stems := ["idle", "walk", species.forage_animation, "startled", "flee", "walk", "hurt", "defeat", "investigate"]
 	var stem: String = species.animations.get(stems[state], stems[state])
 	var facing := _direction_suffix()
 	var mirror := false
@@ -183,7 +204,7 @@ func _update_visual() -> void:
 			animation = StringName(stem + facing.replace("w", "e"))
 			mirror = frames.has_animation(animation)
 		if not frames.has_animation(animation):
-			animation = StringName(stem if frames.has_animation(stem) else "idle")
+			animation = StringName(stem if frames.has_animation(stem) or state == State.DEFEATED else "idle")
 	var animated := frames != null and frames.has_animation(animation) and frames.get_frame_count(animation) > 0
 	sprite.visible = animated
 	static_sprite.visible = not animated and static_sprite.texture != null
@@ -192,6 +213,7 @@ func _update_visual() -> void:
 	if animated and (sprite.animation != animation or not sprite.is_playing()):
 		sprite.play(animation)
 	queue_redraw()
+	return animated
 
 func _direction_suffix() -> String:
 	if species.directions <= 1:

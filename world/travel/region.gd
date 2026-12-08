@@ -202,6 +202,9 @@ func _build_wildlife() -> void:
 		group.seed_value = config.seed_offset
 		group.position = cell_center(cell)
 		group.walkable = _loot_position_valid
+		if config.respawn_on_refresh:
+			group.respawn_policy = 2
+			group.refresh_epoch = func(): return state.epoch(profile)
 		wildlife_population.add_child(group)
 
 func _build_population(force_rare := false) -> void:

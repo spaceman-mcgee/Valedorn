@@ -10,6 +10,7 @@ id = "chicken"
 display_name = "Chicken"
 category = 1
 damageable = true
+nearby_reaction = 1
 max_health = 7
 loot = ExtResource("2")
 defeat_effect = ExtResource("3")

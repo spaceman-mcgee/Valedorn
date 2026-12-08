@@ -115,7 +115,7 @@ func _process(_delta: float) -> void:
 		if nearest != null:
 			text += "\n%s · %s · %d HP · Damageable %s · Variant %d · Animation %s" % [
 				nearest.identity, ValPassiveCreature.State.keys()[nearest.state], nearest.health,
-				nearest.species.damageable, nearest.variant_index, nearest.sprite.animation]
+				nearest.species.can_take_damage(), nearest.variant_index, nearest.sprite.animation]
 			text += "\nHome %s · Radius %.0f · Goal %s · Awareness %.0f" % [
 				nearest.home.round(), nearest.radius, nearest.destination.round(), nearest.species.awareness_radius]
 		for id in GameState.wildlife:

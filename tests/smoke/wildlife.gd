@@ -109,6 +109,24 @@ func run() -> void:
 	coop.restore_population()
 	check(coop.active.has(id) and coop.active[id].home == home and game.wildlife[id].generation == 1, "Respawn restores same home and increments generation")
 
+	var refresh := {"epoch": 7}
+	coop.respawn_policy = 2
+	coop.refresh_epoch = func(): return refresh.epoch
+	coop.active[id].take_damage(99)
+	check(game.wildlife[id].respawn_epoch == 8, "Defeat records next regional refresh")
+	var placement: String = coop.placement_id
+	lab.population.remove_child(coop)
+	coop.queue_free()
+	coop = lab._add_group(lab.CHICKEN, "coop", Vector2(-125, -115), 7)
+	check(coop.placement_id == placement, "Replacement spawner retains placement ID")
+	coop.respawn_policy = 2
+	coop.refresh_epoch = func(): return refresh.epoch
+	await process_frame
+	check(not coop.active.has(id), "Recreated spawner cannot bypass regional refresh")
+	refresh.epoch = 8
+	coop.restore_population()
+	check(coop.active.has(id) and game.wildlife[id].generation == 2, "Regional refresh restores the same animal")
+
 	for amount in [7, 14, 49, 100]:
 		var before := Time.get_ticks_usec()
 		lab._reset(amount)

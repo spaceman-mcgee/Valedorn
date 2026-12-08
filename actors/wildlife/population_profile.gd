@@ -7,6 +7,7 @@ extends Resource
 @export_range(1, 12) var animals_per_group := 3
 @export var minimum_road_distance := 3
 @export var seed_offset := 7
+@export var respawn_on_refresh := false
 
 func choose(random: RandomNumberGenerator) -> ValPassiveSpecies:
 	var total := 0
