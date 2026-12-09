@@ -71,6 +71,18 @@ func run() -> void:
 		start.distance_to(player.global_position), (Time.get_ticks_msec() - elapsed_ms) / 1000.0,
 		stream.loaded.size(), stream.max_build_usec / 1000.0, get_node_count(),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+	var edge := float(stream.chunk_tiles * 32)
+	var seam := Vector2((stream.chunk_at(player.global_position).x + 1) * edge - 8.0, player.global_position.y)
+	player.global_position = seam
+	await physics_frame
+	player.heavy_charge_elapsed = player.heavy_full_charge
+	player._release_heavy_attack(Vector2.RIGHT)
+	await create_timer(0.30).timeout
+	if not stream.loaded.has(stream.chunk_at(player.global_position)) \
+			or stream.chunk_at(player.global_position) == stream.chunk_at(seam) or stream.anchor != player:
+		fail("Heavy attack could not cross a preloaded chunk seam")
+		return
+	print("PASS overworld: Warrior lunge crossed a loaded seam")
 	quit()
 
 func fail(message: String) -> void:

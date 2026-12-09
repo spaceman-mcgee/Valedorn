@@ -175,3 +175,13 @@ streamed terrain around one player. The synthetic fixture is for testing
 chunk boundaries, collision and the travel timer. Campaign placement and
 travel estimates await the original Valedorn and Aurelion map.
 See [Seamless overworld development foundation](../docs/WORLD_BLOCKOUT_GUIDE.md).
+
+## Warrior heavy momentum and specializations
+
+Released heavy attacks carry the Warrior forward through ordinary collision.
+The base profile targets 32 px at full charge and preserves the existing
+damage and hit window. Blade Dancer explores longer lunges and faster
+attack chaining. Bastion explores shorter commitment, stronger impacts
+and resistance to lighter interruptions. Blocking, counterattacks and
+skill trees remain future work. See the [heavy attack lab and authoring
+guide](combat_lab/HEAVY_ATTACK.md).

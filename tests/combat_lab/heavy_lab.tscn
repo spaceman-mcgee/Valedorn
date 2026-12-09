@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/combat_lab/heavy_lab.gd" id="1"]
+[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://actors/enemies/thornling/training_dummy.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://actors/enemies/hobgoblin/hobgoblin.tscn" id="4"]
+
+[node name="HeavyAttackLab" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Warrior" parent="." instance=ExtResource("2")]
+
+[node name="Dummy" parent="." instance=ExtResource("3")]
+position = Vector2(155, 0)
+
+[node name="Hobgoblin" parent="." instance=ExtResource("4")]
+position = Vector2(-350, -120)
+
+[node name="Hobgoblin2" parent="." instance=ExtResource("4")]
+position = Vector2(-350, 120)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Report" type="Label" parent="HUD"]
+position = Vector2(12, 8)
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.04, 1)
+theme_override_constants/outline_size = 6
