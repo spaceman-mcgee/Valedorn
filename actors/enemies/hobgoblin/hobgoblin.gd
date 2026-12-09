@@ -160,6 +160,12 @@ func take_damage(amount: int) -> void:
 		state_timer = 0.16
 
 
+func apply_heavy_reaction(direction: Vector2, impulse: float, stagger: float) -> void:
+	if state == State.STAGGER and health > 0:
+		knockback_velocity += direction * impulse
+		state_timer += stagger
+
+
 func _spawn_impact(amount: int) -> void:
 	if impact_effect_script == null:
 		return

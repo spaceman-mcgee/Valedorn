@@ -41,6 +41,15 @@ var attack_queued := false
 
 # HEAVY ATTACK
 
+@export var heavy_modifiers: ValAttackModifiers = preload("res://data/combat/warrior_heavy.tres")
+var committed_heavy: ValAttackModifiers
+var heavy_momentum_elapsed := 0.0
+var heavy_momentum_distance := 0.0
+var heavy_recovery_left := 0.0
+var heavy_release_origin := Vector2.ZERO
+var heavy_actual_displacement := 0.0
+var heavy_charge_ratio := 0.0
+
 @export var heavy_full_charge: float = 0.65
 @export var heavy_swing_duration: float = 0.38
 
@@ -201,12 +210,13 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("whirlwind") and dodge_timer <= 0.0:
 		_try_whirlwind()
 
+	heavy_recovery_left = maxf(0.0, heavy_recovery_left - delta)
 	_update_heavy_attack(delta)
 
 
 	# SWORD ATTACK
 	if Input.is_action_just_pressed("attack") and dodge_timer <= 0.0 and not whirlwind_active and not heavy_charging \
-and not heavy_swinging:
+and not heavy_swinging and heavy_recovery_left <= 0.0:
 		if attacking:
 			attack_queued = true
 		else:
@@ -222,10 +232,12 @@ and not heavy_swinging:
 		velocity = dodge_direction * dodge_speed
 
 	elif heavy_charging:
-		velocity = move_dir * move_speed * 0.50
+		velocity = move_dir * move_speed * heavy_modifiers.charge_move_multiplier
 
 	elif heavy_swinging:
-		velocity = move_dir * move_speed * 0.30
+		var blend := clampf((heavy_swing_elapsed / heavy_swing_duration - 0.90) / 0.10, 0.0, 1.0)
+		velocity = move_dir * move_speed * lerpf(0.30, 1.0, blend)
+		velocity += _heavy_momentum_velocity(delta)
 
 
 	elif whirlwind_active:
@@ -248,6 +260,8 @@ and not heavy_swinging:
 )
 
 	move_and_slide()
+	if heavy_swinging:
+		heavy_actual_displacement = global_position.distance_to(heavy_release_origin)
 	if not _present_weapon_action():
 		_update_character_animation(move_dir)
 	queue_redraw()
@@ -518,19 +532,23 @@ func take_damage(
 	if invulnerability_timer > 0.0:
 		return
 
+	if heavy_charging:
+		amount = roundi(amount * (1.0 - heavy_modifiers.charge_damage_resistance))
+	var heavy_profile := committed_heavy if heavy_swinging and committed_heavy != null else heavy_modifiers
+	var withstand := (heavy_charging or heavy_swinging) and heavy_profile.interruption_threshold > 0 \
+		and amount <= heavy_profile.interruption_threshold and amount < health
 	health = maxi(0, health - amount)
 	if health <= 0 and GameState.active_player == self:
 		health = roundi(ValFortune.prevent_death(GameState.loot_inventory, health, max_health))
 		if health > 0:
 			GameState.autosave()
 	invulnerability_timer = 0.8
-	hurt_animation_timer = hurt_animation_duration
-	# Stop attacking when struck.
-	_cancel_attack()
-	_cancel_heavy_attack()
-	rig.reset()
-	# Knock player away from enemy.
-	knockback_velocity = attack_direction.normalized() * 260.0
+	if not withstand:
+		hurt_animation_timer = hurt_animation_duration
+		_cancel_attack()
+		_cancel_heavy_attack()
+		rig.reset()
+		knockback_velocity = attack_direction.normalized() * 260.0
 
 	print("Player HP: ", health, "/", max_health)
 
@@ -594,7 +612,7 @@ func _update_slash_trail(progress: float) -> void:
 
 
 func _try_whirlwind() -> void:
-	if heavy_charging or heavy_swinging:
+	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0:
 		return
 	# Prevent casting during cooldown or without Energy.
 	if whirlwind_active:
@@ -797,7 +815,10 @@ func _update_heavy_attack(delta: float) -> void:
 	# Swing is already in progress.
 	if heavy_swinging:
 		var previous := heavy_swing_elapsed / heavy_swing_duration
-		heavy_swing_elapsed += delta
+		var profile := committed_heavy if committed_heavy != null else heavy_modifiers
+		heavy_swing_elapsed += delta * profile.animation_speed
+		if profile.steering_rate > 0.0:
+			heavy_aim_angle = rotate_toward(heavy_aim_angle, aim_direction.angle(), profile.steering_rate * delta)
 
 		var progress := clampf(
 			heavy_swing_elapsed / heavy_swing_duration,
@@ -815,6 +836,7 @@ func _update_heavy_attack(delta: float) -> void:
 
 		if progress >= 1.0:
 			_cancel_heavy_attack()
+			heavy_recovery_left = profile.recovery_seconds
 
 		return
 
@@ -826,36 +848,44 @@ func _update_heavy_attack(delta: float) -> void:
 		)
 
 		if Input.is_action_just_released("heavy_attack"):
-			heavy_charging = false
-			heavy_swinging = true
-			heavy_swing_elapsed = 0.0
-
-			var charge_ratio := clampf(
-				heavy_charge_elapsed / heavy_full_charge,
-				0.0, 1.0
-			)
-
-			heavy_damage_amount = roundi(
-				lerpf(16.0, 32.0, charge_ratio)
-			)
-
-			heavy_aim_angle = aim_direction.angle()
-			heavy_hits.clear()
-
-			sword_pivot.visible = true
-
-			print("HEAVY STRIKE: ", heavy_damage_amount)
+			_release_heavy_attack(aim_direction)
 
 		return
 
 	# Start charging.
 	if Input.is_action_just_pressed("heavy_attack"):
-		if attacking or whirlwind_active or dodge_timer > 0.0:
+		if attacking or whirlwind_active or dodge_timer > 0.0 or heavy_recovery_left > 0.0:
 			return
 
 		heavy_charging = true
 		heavy_charge_elapsed = 0.0
 
+
+func _release_heavy_attack(direction: Vector2) -> void:
+	heavy_charge_ratio = clampf(heavy_charge_elapsed / maxf(heavy_full_charge, 0.001), 0.0, 1.0)
+	committed_heavy = heavy_modifiers.duplicate() as ValAttackModifiers
+	heavy_charging = false
+	heavy_swinging = true
+	heavy_swing_elapsed = 0.0
+	heavy_momentum_elapsed = 0.0
+	heavy_momentum_distance = committed_heavy.displacement(heavy_charge_ratio)
+	heavy_release_origin = global_position
+	heavy_actual_displacement = 0.0
+	heavy_damage_amount = roundi(lerpf(16.0, 32.0, heavy_charge_ratio) * committed_heavy.damage_multiplier)
+	heavy_aim_angle = direction.angle()
+	sword_pivot.rotation = heavy_aim_angle + deg_to_rad(-100.0)
+	heavy_hits.clear()
+	sword_pivot.visible = true
+
+func _heavy_momentum_velocity(delta: float) -> Vector2:
+	if committed_heavy == null or delta <= 0.0:
+		return Vector2.ZERO
+	var duration := minf(committed_heavy.momentum_duration,
+		heavy_swing_duration / maxf(committed_heavy.animation_speed, 0.01))
+	var before := committed_heavy.travel_fraction(heavy_momentum_elapsed, duration)
+	heavy_momentum_elapsed += delta
+	var after := committed_heavy.travel_fraction(heavy_momentum_elapsed, duration)
+	return Vector2.from_angle(heavy_aim_angle) * (heavy_momentum_distance * (after - before) / delta)
 
 func _check_heavy_hits() -> void:
 	for target_area in sword_hitbox.get_overlapping_areas():
@@ -869,14 +899,21 @@ func _check_heavy_hits() -> void:
 			continue
 
 		heavy_hits[target_id] = true
-		target_area.take_damage(heavy_damage_amount + GameState.damage_bonus())
+		var damage := heavy_damage_amount + GameState.damage_bonus()
+		if committed_heavy != null and target_area.has_method("take_heavy_damage"):
+			target_area.take_heavy_damage(damage, Vector2.from_angle(heavy_aim_angle),
+				committed_heavy.enemy_knockback, committed_heavy.enemy_stagger)
+		else:
+			target_area.take_damage(damage)
 
 
 func _cancel_heavy_attack() -> void:
+	heavy_recovery_left = 0.0
 	if not heavy_charging and not heavy_swinging:
 		return
 
 	rig.reset()
+	committed_heavy = null
 	heavy_charging = false
 	heavy_swinging = false
 	heavy_charge_elapsed = 0.0
