@@ -48,6 +48,20 @@ static func generate(table: ValLootTable, origin: String, level: int, source: St
 		var treasure := table.treasure_pool.roll(origin, owner if not owner.is_empty() else table.treasure_owner, source, seed_value)
 		if not treasure.is_empty():
 			result.append(treasure)
+	var ranges := table.coin_quantities.duplicate()
+	ranges.merge(table.regional_coin_quantities.get(origin, {}), true)
+	var levels := table.level_coin_quantities.keys()
+	levels.sort()
+	for minimum_level in levels:
+		if minimum_level is int and minimum_level <= level:
+			ranges.merge(table.level_coin_quantities[minimum_level], true)
+	for item in result:
+		if item.kind == "gold":
+			var overrides := ranges.duplicate()
+			overrides.merge(item.get("coin_quantities", {}), true)
+			ValCoins.configure_reward(item, seed_value, overrides, item.get("fixed_coin", table.fixed_coin))
+			if item.get("cache_quality") == "rich" and table.treasure_pool != null:
+				item.amount = mini(100000, item.amount * table.treasure_pool.rich_cache_multiplier)
 	return result
 
 static func make_knot(table: ValLootTable, tier: String, origin: String, level: int, uid: String,

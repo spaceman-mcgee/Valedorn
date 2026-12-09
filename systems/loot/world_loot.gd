@@ -5,6 +5,7 @@ const DROP = preload("res://systems/loot/world_drop.tscn")
 const ENEMY_TABLE: ValLootTable = preload("res://data/loot/woodland_enemy.tres")
 const CHEST_TABLE: ValLootTable = preload("res://data/loot/woodland_chest.tres")
 
+@export var coin_world_scale := 0.5
 var valid_position: Callable
 var scan := 0.0
 var revision := 0
@@ -41,6 +42,7 @@ func _materialize(items: Array, origin: Vector2, radius: float, manual: bool, re
 		if not destination.is_finite():
 			continue
 		var drop := DROP.instantiate()
+		drop.coin_world_scale = coin_world_scale
 		drop.item = item
 		drop.target = destination
 		drop.manual = manual

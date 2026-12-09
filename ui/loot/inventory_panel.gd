@@ -45,13 +45,10 @@ func _ready() -> void:
 	gold_label = Label.new()
 	var balance := HBoxContainer.new()
 	contents.add_child(balance)
-	var coin_icon := ValTreasurePool.CATALOG.texture("gold")
-	if coin_icon != null:
-		var coin := TextureRect.new()
-		coin.texture = coin_icon
-		coin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		balance.add_child(coin)
 	balance.add_child(gold_label)
+	var wallet_row := ValWalletRow.new()
+	balance.add_child(wallet_row)
+	wallet_row.bind(inventory, 28)
 	var fortune_row := HBoxContainer.new()
 	contents.add_child(fortune_row)
 	fortune_label = Label.new()
@@ -178,8 +175,8 @@ func _exit_tree() -> void:
 func _refresh() -> void:
 	if not panel.visible:
 		return
-	gold_label.text = "%s   ·   %d gold   ·   %d/%d items" % [
-		npc_title if service_open else "Inventory", inventory.gold, inventory.items.size(), inventory.capacity]
+	gold_label.text = "%s   ·   %d/%d items   ·   " % [
+		npc_title if service_open else "Inventory", inventory.items.size(), inventory.capacity]
 	quest_treasure_button.visible = not GameState.economy.get("quest_treasure", {}).is_empty()
 	fortune_label.text = "Fortune Slot · " + inventory.fortune_slot.get("name", "Empty")
 	sell_all_button.visible = service_open

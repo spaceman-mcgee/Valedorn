@@ -7,9 +7,21 @@
 
 [ext_resource type="Texture2D" path="res://assets/items/wildlife/feather_placeholder.svg" id="feather"]
 
+[ext_resource type="AtlasTexture" path="res://assets/items/treasure/bronze_icon.tres" id="bronze_icon"]
+
+[ext_resource type="SpriteFrames" path="res://assets/items/treasure/bronze_spin.tres" id="bronze_spin"]
+
+[ext_resource type="AtlasTexture" path="res://assets/items/treasure/silver_icon.tres" id="silver_icon"]
+
+[ext_resource type="SpriteFrames" path="res://assets/items/treasure/silver_spin.tres" id="silver_spin"]
+
 [resource]
 script = ExtResource("1")
 definitions = {
+ "silver": {"name": "Silver", "description": "A physical coin.", "kind": "coin",
+  "icon": ExtResource("silver_icon"), "world_animation": ExtResource("silver_spin")},
+ "bronze": {"name": "Bronze", "description": "A physical coin.", "kind": "coin",
+  "icon": ExtResource("bronze_icon"), "world_animation": ExtResource("bronze_spin")},
  "feather": {"name": "Feather", "description": "A light crafting material.", "kind": "material",
   "value": 2, "stack_limit": 49, "rarity": "common", "color": "#e8d6aa", "culture": {},
   "regions": {}, "crafting_tags": ["fletching", "tailoring"], "sources": ["wildlife"],

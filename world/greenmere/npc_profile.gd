@@ -18,3 +18,5 @@ extends Resource
 @export var offers_tonics := false
 
 @export var market: ValMarket
+
+@export var offers_bank := false

@@ -7,6 +7,7 @@ var identity := {}
 var npc: ValNpcProfile
 var topic_picker: Callable
 var open_fateweaver: Callable
+var bank: ValBankDialog
 var sequence := 0
 var owns_pause := false
 var last_line: DialogueLine
@@ -107,6 +108,14 @@ func _choose(response: DialogueResponse) -> void:
 		var callback := open_fateweaver
 		close()
 		callback.call()
+		return
+	if service == "bank" and npc != null and npc.offers_bank:
+		close()
+		if not is_instance_valid(bank):
+			bank = ValBankDialog.new()
+			bank.wallet = GameState.loot_inventory
+			add_child(bank)
+		bank.open_bank()
 		return
 	var quest_id := response.get_tag_value("accept")
 	var completion := response.get_tag_value("complete")

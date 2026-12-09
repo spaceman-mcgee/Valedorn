@@ -32,16 +32,22 @@ func quote(item_id: String, data: Dictionary, trusted: bool) -> Dictionary:
 		* definition.regions.get(region, 1.0)
 	var ask := clampi(ceili(base * ask_margin * (1.0 - trusted_discount if trusted else 1.0)), 2, 100000)
 	var bid := clampi(floori(base * bid_margin * maxf(0.0, 1.0 - units * saturation)), 1, ask - 1)
-	return {"ask": ask, "bid": bid, "stock": data.stock.get(item_id, 0),
-		"buy": definition.buyable and data.stock.get(item_id, 0) > 0,
-		"sell": definition.sellable and units < good.get("demand", 7) and data.budget >= bid}
+	var ask_coins: Dictionary = good.get("ask_coins", {"gold": ask})
+	var bid_coins: Dictionary = good.get("bid_coins", {"gold": bid})
+	var cost := ValCoins.bronze_value(bid_coins)
+	return {"ask": ask, "bid": bid, "ask_coins": ask_coins, "bid_coins": bid_coins,
+		"ask_text": ValCoins.describe(ask_coins), "bid_text": ValCoins.describe(bid_coins),
+		"stock": data.stock.get(item_id, 0),
+		"buy": definition.buyable and not ask_coins.is_empty() and data.stock.get(item_id, 0) > 0,
+		"sell": definition.sellable and units < good.get("demand", 7) and cost > 0
+			and cost < ValCoins.bronze_value(ask_coins) and data.get("budget_bronze", data.budget * 100) >= cost}
 
 func buy(inventory: ValLootInventory, item_id: String, data: Dictionary, trusted: bool) -> bool:
 	var offer := quote(item_id, data, trusted)
 	if not offer.get("buy", false):
 		return false
 	var uid := "market/%s/%d/%d" % [id, data.cycle, data.sequence]
-	if not inventory.add(ValTreasurePool.CATALOG.item(item_id, 1, uid, region), offer.ask):
+	if not inventory.add(ValTreasurePool.CATALOG.item(item_id, 1, uid, region), offer.ask_coins):
 		return false
 	data.stock[item_id] -= 1
 	data.sequence += 1
@@ -53,9 +59,10 @@ func sell(inventory: ValLootInventory, uid: String, data: Dictionary, trusted: b
 		return false
 	var item_id: String = inventory.items[index].get("id", "")
 	var offer := quote(item_id, data, trusted)
-	if not offer.get("sell", false) or not inventory.sell_units(uid, 1, offer.bid, false):
+	if not offer.get("sell", false) or not inventory.sell_units(uid, 1, offer.bid_coins, false):
 		return false
-	data.budget -= offer.bid
+	data.budget_bronze = data.get("budget_bronze", data.budget * 100) - ValCoins.bronze_value(offer.bid_coins)
+	data.budget = int(data.budget_bronze / 100)
 	data.sold_to[item_id] = data.sold_to.get(item_id, 0) + 1
 	inventory.changed.emit()
 	return true
