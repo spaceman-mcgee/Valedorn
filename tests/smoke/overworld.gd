@@ -18,6 +18,7 @@ func run() -> void:
 		if not is_equal_approx(route.pixels, standard.pixels * scale):
 			fail("Preset changed normalized geography")
 			return
+		var bridge_cell := Vector2i.ZERO
 		var bridges := 0
 		for road in GEOGRAPHY.roads:
 			var points := GEOGRAPHY.road_points(road, sampler.size)
@@ -31,8 +32,18 @@ func run() -> void:
 						return
 					if material == "bridge":
 						bridges += 1
+						bridge_cell = Vector2i((point / 32).floor())
 		if bridges == 0 or sampler.sample(Vector2i.ZERO) != "ocean":
 			fail("Expected a bridge and an ocean boundary")
+			return
+		var restricted := GEOGRAPHY.duplicate(true) as ValOverworldGeography
+		restricted.roads[0].erase("crossings")
+		sampler.configure(restricted, preset)
+		if sampler.sample(bridge_cell) != "blocked_river":
+			fail("A road without crossing permission opened a river")
+			return
+		if GEOGRAPHY.region_at(GEOGRAPHY.anchor("west", sampler.size), sampler.size) != "Western Test Lowlands":
+			fail("Settlement coordinates do not resolve to the expected region")
 			return
 		print("FIXTURE preset %d bounds %s, west–north %.1f px" % [preset, sampler.size, route.pixels])
 
@@ -83,6 +94,15 @@ func run() -> void:
 		fail("Heavy attack could not cross a preloaded chunk seam")
 		return
 	print("PASS overworld: Warrior lunge crossed a loaded seam")
+	lab.selected = lab.place_ids.find("east")
+	lab.timer_started = Time.get_ticks_msec()
+	lab.previous = player.global_position
+	lab._track_arrival(GEOGRAPHY.anchor("east", stream.sampler.size), 0.1)
+	var measured: float = lab.walking_distance
+	lab._track_arrival(player.global_position, 1.0)
+	if lab.timer_finished <= 0 or measured <= 0.0 or lab.walking_distance != measured:
+		fail("Arrival did not stop the measured trip")
+		return
 	quit()
 
 func fail(message: String) -> void:
