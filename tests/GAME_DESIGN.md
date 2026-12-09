@@ -188,3 +188,11 @@ guide](combat_lab/HEAVY_ATTACK.md).
 
 Named region overlays, explicit crossing permissions and arrival timing
 can be tested on the synthetic fixture.
+
+## Physical currency
+
+Bronze, Silver, and Gold are independent physical balances. Bankers offer
+manual exchange at ten Bronze per Silver and ten Silver per Gold. Each
+ordinary coin reward makes one 4/7 Bronze, 2/7 Silver, 1/7 Gold roll after
+the loot system chooses currency. See [the economy guide](ECONOMY_TREASURE_FORTUNE.md)
+for merchant pricing, authoring, migration, and the currency lab.
