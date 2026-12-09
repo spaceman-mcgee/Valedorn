@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[sub_resource type="RectangleShape2D" id="hut"]
+size = Vector2(88, 48)
+
+[node name="SampleCamp" type="Node2D"]
+
+[node name="NorthHut" type="StaticBody2D" parent="."]
+position = Vector2(-138, -118)
+collision_mask = 0
+
+[node name="Body" type="CollisionShape2D" parent="NorthHut"]
+shape = SubResource("hut")
+
+[node name="Roof" type="Polygon2D" parent="NorthHut"]
+polygon = PackedVector2Array(-44, -24, 44, -24, 44, 24, -44, 24)
+color = Color(0.56, 0.36, 0.27, 1)
+
+[node name="SouthHut" type="StaticBody2D" parent="."]
+position = Vector2(138, 124)
+collision_mask = 0
+
+[node name="Body" type="CollisionShape2D" parent="SouthHut"]
+shape = SubResource("hut")
+
+[node name="Roof" type="Polygon2D" parent="SouthHut"]
+polygon = PackedVector2Array(-44, -24, 44, -24, 44, 24, -44, 24)
+color = Color(0.56, 0.36, 0.27, 1)
+
+[node name="Entrance" type="Marker2D" parent="."]
+
+[node name="FutureNpc" type="Marker2D" parent="."]
+position = Vector2(96, -72)

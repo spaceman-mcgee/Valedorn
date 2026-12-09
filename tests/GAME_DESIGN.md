@@ -167,3 +167,11 @@ for the lab, Inspector settings, and artwork workflow.
 Species can investigate, startle, flee, or ignore nearby danger. Spawners
 can restore a group on its own timer, keep defeats permanent, or wait for
 the next eligible regional refresh.
+
+## Seamless overworld foundation
+
+The development lab uses normalized geography, fixed road geometry and
+streamed terrain around one player. The synthetic fixture is for testing
+chunk boundaries, collision and the travel timer. Campaign placement and
+travel estimates await the original Valedorn and Aurelion map.
+See [Seamless overworld development foundation](../docs/WORLD_BLOCKOUT_GUIDE.md).

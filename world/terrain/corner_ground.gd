@@ -7,7 +7,7 @@ const CORNERS := [TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER, TileSet.CELL_NEIGHBOR_T
 	TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER, TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER]
 
 func paint(palette: TileSet, logical_ground: Dictionary, terrain_set := 0,
-		grass_terrain := 0, path_terrain := 1) -> bool:
+		grass_terrain := 0, path_terrain := 1, output_bounds := Rect2i()) -> bool:
 	var lookup := _read_patterns(palette, terrain_set, grass_terrain, path_terrain)
 	if lookup.size() != 16:
 		push_error("Corner ground requires all 16 combinations for the selected terrain pair.")
@@ -23,6 +23,8 @@ func paint(palette: TileSet, logical_ground: Dictionary, terrain_set := 0,
 		for offset in SAMPLES:
 			render_cells[sample - offset] = true
 	for cell: Vector2i in render_cells:
+		if output_bounds.has_area() and not output_bounds.has_point(cell):
+			continue
 		var mask := 0
 		for index in SAMPLES.size():
 			if logical_ground.get(cell + SAMPLES[index], 0) == 1:
