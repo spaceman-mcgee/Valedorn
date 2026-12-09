@@ -22,6 +22,7 @@ func configure(source: ValOverworldGeography, preset: int) -> void:
 			var a := points[index - 1]
 			var b := points[index]
 			segments.append({"a": a, "b": b, "radius": radius,
+				"crossings": road.get("crossings", []),
 				"bounds": Rect2(a.min(b), (a - b).abs()).grow(radius + TILE)})
 	for id: String in source.settlements:
 		var extent: Vector2 = source.settlements[id].get("size", Vector2(640, 480))
@@ -44,9 +45,11 @@ func sample(cell: Vector2i) -> String:
 				material = "blocked_" + material
 	for segment in segments:
 		if segment.bounds.has_point(point) and Geometry2D.get_closest_point_to_segment(point, segment.a, segment.b).distance_squared_to(point) <= segment.radius ** 2:
-			if material == "blocked_river":
-				return "bridge"
-			return "road"
+			if not blocked(material):
+				return "road"
+			var terrain := material.trim_prefix("blocked_")
+			if terrain in segment.crossings:
+				return "bridge" if terrain == "river" else "road"
 	if blocked(material):
 		return material
 	for rect: Rect2 in bounds.values():

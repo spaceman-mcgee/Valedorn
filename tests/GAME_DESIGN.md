@@ -185,3 +185,6 @@ attack chaining. Bastion explores shorter commitment, stronger impacts
 and resistance to lighter interruptions. Blocking, counterattacks and
 skill trees remain future work. See the [heavy attack lab and authoring
 guide](combat_lab/HEAVY_ATTACK.md).
+
+Named region overlays, explicit crossing permissions and arrival timing
+can be tested on the synthetic fixture.

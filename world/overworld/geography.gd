@@ -3,12 +3,14 @@ extends Resource
 ## All outline vertices, settlement anchors and road bends are normalized.
 
 @export var standard_size := Vector2(230400, 307200)
+## An ID, display label and normalized polygon for each named region.
+@export var regions: Array[Dictionary]
 @export var land: Array[PackedVector2Array]
 ## Each feature contains polygon, terrain, and optional blocked.
 @export var features: Array[Dictionary]
 ## ID to point, label, optional size in pixels and optional PackedScene.
 @export var settlements: Dictionary
-## Each road contains from, to, optional bends and width in pixels.
+## Roads may explicitly cross blocked terrain listed in crossings.
 @export var roads: Array[Dictionary]
 @export var colors := {
 	"ocean": Color("275374"), "river": Color("3a7798"), "rock": Color("766d62"),
@@ -18,6 +20,12 @@ extends Resource
 
 func world_size(preset: int) -> Vector2:
 	return standard_size * [0.65, 1.0, 1.5][clampi(preset, 0, 2)]
+
+func region_at(point: Vector2, size: Vector2) -> String:
+	for region in regions:
+		if Geometry2D.is_point_in_polygon(point / size, region.polygon):
+			return region.label
+	return ""
 
 func anchor(id: String, size: Vector2) -> Vector2:
 	return settlements[id].point * size

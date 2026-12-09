@@ -16,10 +16,12 @@ coordinates or publishing campaign travel estimates.
 2. Walk east from West Test Camp with ordinary player controls and follow
    the dirt road across the river toward East Test Camp. Follow the
    northeastern fork up to Test Pass.
-3. Press **M** for the map and **C** for loaded chunk outlines. The orange
+3. Press **M** for the map and **C** for loaded chunk, region, and protected settlement outlines. The orange
    marker follows the current player. **Tab** changes the destination and
    recalculates the road distance. **R** returns to the selected origin and
-   starts a timer. Stop timing by selecting a new origin with **T**.
+   starts a timer. Entering the destination footprint stops the timer. The HUD
+   shows elapsed wall time, equivalent game minutes and actual distance
+   walked. **T** cancels a trial and sets a new origin.
 4. **T** jumps to the selected settlement and makes it the current origin.
    This is an explicit development control.
 5. **7**, **8**, and **9** reset terrain to Compact, Standard, and Expansive.
@@ -41,7 +43,10 @@ points.
   `to`, optional normalized `bends`, and a pixel `width`. The route
   calculation uses the shortest connected road route and counts every bend.
   Road segments should only cross blocked terrain where a crossing or pass
-  is intended. The sampler treats a road crossing a river as a bridge.
+  is intended. Add the terrain ID to the road’s `crossings` list to authorize a crossing.
+  A permitted river crossing draws as a bridge. Keep the permitted road
+  segments limited to the intended valleys and crossings. Define named
+  regions with normalized polygons. The lab shows the latest region entered.
 - `ValOverworldSampler` samples deterministic terrain from absolute tile
   coordinates and authored polygons. A protected settlement footprint
   takes precedence over wilderness tints. Existing roads stay connected
@@ -90,7 +95,7 @@ Campaign routes and travel times are pending the source map.
 
 This foundation has no campaign layout, production save migration,
 hostile encounters, cross-settlement trade or world-specific NPC content.
-The sample road terrain opens blocked terrain where the authored line runs;
+Sample roads only open blocked terrain with an explicit crossing entry;
 production bridge and pass authoring needs the original geographic reference.
 The map has a fixed view with a loaded-chunk overlay. The lab's persistent
 outdoor scene is separate from the game's existing intentional scene transitions.

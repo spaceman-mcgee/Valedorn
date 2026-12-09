@@ -12,6 +12,9 @@ var place_ids: Array[String]
 var selected := 0
 var origin := ""
 var timer_started := 0
+var timer_finished := 0
+var simulated_seconds := 0.0
+var region_title := ""
 var walking_distance := 0.0
 var previous := Vector2.ZERO
 var settlement_nodes := {}
@@ -71,8 +74,18 @@ func _jump(id: String) -> void:
 	streamer.anchor = entry.active_player
 	streamer.stream_at(streamer.anchor.global_position)
 	timer_started = 0
+	timer_finished = 0
+	simulated_seconds = 0.0
 
-func _process(_delta: float) -> void:
+func _track_arrival(point: Vector2, delta: float) -> void:
+	if timer_started == 0 or timer_finished > 0:
+		return
+	walking_distance += previous.distance_to(point)
+	simulated_seconds += delta
+	if streamer.sampler.bounds[place_ids[selected]].has_point(point):
+		timer_finished = Time.get_ticks_msec()
+
+func _process(delta: float) -> void:
 	if not is_instance_valid(streamer.anchor):
 		return
 	if entry.active_player != streamer.anchor:
@@ -81,20 +94,25 @@ func _process(_delta: float) -> void:
 	_sync_settlements()
 	var player := streamer.anchor
 	var point := player.global_position
-	if timer_started > 0:
-		walking_distance += previous.distance_to(point)
+	_track_arrival(point, delta)
+	var current_region := geography.region_at(point, streamer.sampler.size)
+	if not current_region.is_empty():
+		region_title = current_region
 	previous = point
 	var target := place_ids[selected]
 	var route := geography.route(origin, target, streamer.sampler.size)
 	var speed: float = player.get("move_speed")
 	var pixels: float = route.get("pixels", 0.0)
-	var elapsed := float(Time.get_ticks_msec() - timer_started) / 1000.0 if timer_started > 0 else 0.0
+	var elapsed := float((timer_finished if timer_finished > 0 else Time.get_ticks_msec()) - timer_started) / 1000.0 if timer_started > 0 else 0.0
 	report.text = "Streaming fixture • no campaign geography\nM map · C chunks · Tab destination · T jump · R time from here · 7/8/9 rebuild scale\n"
 	report.text += "%s → %s · %.0f px / %.0f tiles · %.1f s estimated @ %.0f px/s\n" % [
 		geography.settlements[origin].label, geography.settlements[target].label,
 		pixels, pixels / 32.0, pixels / maxf(speed, 1), speed]
-	report.text += "%.1f s elapsed · %.0f px walked · %s · %d chunks · max build %.2f ms" % [
-		elapsed, walking_distance, point.round(), streamer.loaded.size(), streamer.max_build_usec / 1000.0]
+	var game_minutes := simulated_seconds * 1440.0 / GameState.seconds_per_day
+	report.text += "%s %.1f s real / %.1f game min · %.0f px walked\n" % [
+		"Arrived in" if timer_finished > 0 else "Elapsed", elapsed, game_minutes, walking_distance]
+	report.text += "%s · %s · %d chunks · max build %.2f ms" % [
+		region_title, point.round(), streamer.loaded.size(), streamer.max_build_usec / 1000.0]
 	if map.visible:
 		map.player = player
 		map.queue_redraw()
@@ -111,6 +129,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_jump(origin)
 			walking_distance = 0.0
 		KEY_R:
+			if origin == place_ids[selected]:
+				return
 			_jump(origin)
 			walking_distance = 0.0
 			previous = streamer.anchor.global_position

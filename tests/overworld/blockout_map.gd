@@ -22,6 +22,13 @@ func _draw() -> void:
 			line.append(map_point(point))
 		draw_polyline(line, Color("e8ce93"), 2.0)
 	if show_chunks:
+		for region in source.regions:
+			var boundary := _scaled(region.polygon)
+			if not boundary.is_empty():
+				boundary.append(boundary[0])
+				draw_polyline(boundary, Color(1, 1, 1, 0.55), 1.0)
+		for bounds: Rect2 in streamer.sampler.bounds.values():
+			draw_rect(Rect2(map_point(bounds.position), map_point(bounds.size)), Color("f6d285"), false)
 		var edge := streamer.chunk_tiles * ValOverworldSampler.TILE
 		for key: Vector2i in streamer.loaded:
 			draw_rect(Rect2(map_point(Vector2(key * edge)), map_point(Vector2.ONE * edge)), Color(1, 1, 1, 0.35), false)
