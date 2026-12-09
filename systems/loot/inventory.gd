@@ -4,6 +4,8 @@ extends RefCounted
 signal changed
 signal item_collected(item: Dictionary)
 var gold := 0
+var silver := 0
+var bronze := 0
 var capacity := 24
 var items: Array[Dictionary] = []
 var equipped := {}
@@ -13,29 +15,76 @@ const MAX_GOLD := 1_000_000_000
 const MAX_QUANTITY := 100_000
 var fortune_slot := {}
 
-func can_change_gold(delta: int) -> bool:
-	return delta >= -gold and delta <= MAX_GOLD - gold
+func balance(id: String) -> int:
+	match id:
+		"gold": return gold
+		"silver": return silver
+		"bronze": return bronze
+	return 0
 
-func change_gold(delta: int, notify := true) -> bool:
-	if not can_change_gold(delta):
+func equivalent_bronze() -> int:
+	return bronze + 10 * silver + 100 * gold
+
+func can_change_coins(changes: Dictionary) -> bool:
+	for id in changes:
+		if id not in ValCoins.IDS or not changes[id] is int:
+			return false
+		var current := balance(id)
+		if changes[id] < -current or changes[id] > MAX_GOLD - current:
+			return false
+	return true
+
+func change_coins(changes: Dictionary, notify := true) -> bool:
+	if not can_change_coins(changes):
 		return false
-	gold += delta
+	gold += changes.get("gold", 0)
+	silver += changes.get("silver", 0)
+	bronze += changes.get("bronze", 0)
 	if notify:
 		changed.emit()
 	return true
 
-func add(item: Dictionary, gold_cost := 0) -> bool:
+func can_change_gold(delta: int) -> bool:
+	return can_change_coins({"gold": delta})
+
+func change_gold(delta: int, notify := true) -> bool:
+	return change_coins({"gold": delta}, notify)
+
+func exchange(source: String, target: String, units: int) -> bool:
+	var rate := ValCoins.rate(source, target)
+	if rate == 0 or units <= 0 or units > MAX_GOLD / rate:
+		return false
+	return change_coins({source: -units * rate, target: units})
+
+func add(item: Dictionary, cost: Variant = 0) -> bool:
+	var price: Dictionary
+	if cost is int:
+		price = {"gold": cost}
+	elif cost is Dictionary:
+		price = cost
+	else:
+		return false
+	var changes := {}
+	for currency in price:
+		if currency not in ValCoins.IDS or not price[currency] is int or price[currency] < 0 or price[currency] > balance(currency):
+			return false
+		changes[currency] = -price[currency]
 	var uid: String = item.get("uid", "")
 	var kind: String = item.get("kind", "")
 	var id: String = item.get("id", "")
 	var quantity: Variant = item.get("amount", 1)
 	if uid.is_empty() or kind.is_empty() or claimed.has(uid) or not quantity is int \
-			or quantity <= 0 or quantity > MAX_QUANTITY or gold_cost < 0 or gold_cost > gold:
+			or quantity <= 0 or quantity > MAX_QUANTITY:
 		return false
-	var delta: int = quantity - gold_cost if kind == "gold" else -gold_cost
-	if not can_change_gold(delta):
+	var is_coin := kind in ["coin", "gold"]
+	if is_coin:
+		var currency := "gold" if kind == "gold" else id
+		if currency not in ValCoins.IDS:
+			return false
+		changes[currency] = changes.get(currency, 0) + quantity
+	if not can_change_coins(changes):
 		return false
-	if kind != "gold":
+	if not is_coin:
 		if kind in ["knot", "equipment", "unique", "quest"]:
 			if quantity != 1 or items.size() >= capacity:
 				return false
@@ -66,18 +115,30 @@ func add(item: Dictionary, gold_cost := 0) -> bool:
 				items.append(stack)
 				remaining -= stack.amount
 				part += 1
-	change_gold(delta, false)
+	change_coins(changes, false)
 	claimed[uid] = true
 	changed.emit()
 	item_collected.emit(item)
 	return true
 
-func sell_units(uid: String, quantity: int, unit_price: int, notify := true) -> bool:
+func sell_units(uid: String, quantity: int, unit_price: Variant, notify := true) -> bool:
 	var index := index_of(uid)
-	if index < 0 or quantity <= 0 or quantity > MAX_QUANTITY or unit_price <= 0 or unit_price > MAX_GOLD:
+	if index < 0 or quantity <= 0 or quantity > MAX_QUANTITY:
 		return false
 	var item := items[index]
-	if not _can_remove(item) or quantity > item.get("amount", 1) or not change_gold(quantity * unit_price, false):
+	var payout: Dictionary
+	if unit_price is int:
+		payout = {"gold": unit_price}
+	elif unit_price is Dictionary:
+		payout = unit_price
+	else:
+		return false
+	var changes := {}
+	for id in payout:
+		if not payout[id] is int or payout[id] <= 0 or payout[id] > MAX_GOLD:
+			return false
+		changes[id] = payout[id] * quantity
+	if changes.is_empty() or not _can_remove(item) or quantity > item.get("amount", 1) or not change_coins(changes, false):
 		return false
 	if quantity == item.get("amount", 1):
 		items.remove_at(index)
@@ -241,10 +302,12 @@ func consume_one(id: String) -> bool:
 	return false
 
 func snapshot() -> Dictionary:
-	return {"gold": gold, "items": items, "equipped": equipped, "claimed": claimed, "fortune_slot": fortune_slot}.duplicate(true)
+	return {"gold": gold, "silver": silver, "bronze": bronze, "items": items, "equipped": equipped, "claimed": claimed, "fortune_slot": fortune_slot}.duplicate(true)
 
 func restore(data: Dictionary) -> void:
 	gold = clampi(data.get("gold", 0), 0, MAX_GOLD)
+	silver = clampi(data.get("silver", 0), 0, MAX_GOLD)
+	bronze = clampi(data.get("bronze", 0), 0, MAX_GOLD)
 	fortune_slot = data.get("fortune_slot", {}).duplicate(true)
 	items.assign(data.get("items", []).duplicate(true))
 	equipped = data.get("equipped", {}).duplicate(true)

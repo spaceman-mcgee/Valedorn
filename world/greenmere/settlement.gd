@@ -3,6 +3,7 @@ extends Node2D
 const PLAYER = preload("res://world/class_entry/class_entry.tscn")
 @export var npc: ValNpcProfile
 @export var interaction_range := 65.0
+@export var banker: ValNpcProfile
 @export var merchant: ValNpcProfile
 @export var population_profile: ValPopulationProfile
 @export var enable_population_lab := false
@@ -31,6 +32,7 @@ func _ready() -> void:
 	add_child(population)
 	_add_handcrafted(npc, $Scout.position)
 	_add_handcrafted(merchant, $Merchant.position)
+	_add_handcrafted(banker, $Bank.position)
 	if OS.is_debug_build() and enable_population_lab:
 		population_lab = load("res://tests/npcs/population_controls.gd").new()
 		population_lab.town = self

@@ -156,3 +156,75 @@ in the main game, storage, crafting stations and construction await content.
    the serialized state.
 5. Run `godot --headless --path . --script tests/smoke/economy.gd` for
    automated economy and save coverage.
+
+## Physical denominations and banking
+
+The inventory wallet holds three independent integer balances. Merchants
+require the coins in their price. A balance of 2,000 Bronze cannot cover a
+20 Gold price. The informational Bronze equivalent is Bronze + 10 × Silver
++ 100 × Gold and is never used to pay.
+
+Elin is the banker at the Greenmere Exchange, southeast of the plaza.
+Speak with **E**, select **Exchange coins**, then select the direction and
+units to receive. Exchanges are free and atomic. Ten Bronze buy one Silver
+and ten Silver buy one Gold. Exchanging all 237 Bronze gives 23 Silver and
+leaves 7 Bronze. The receiving balance must have room. Reverse exchanges
+and fees are reserved. For another banker, enable **Offers Bank** on the
+NPC profile and use a dialogue response tagged `[#service=bank]`.
+
+### Loot and artwork
+
+The existing treasure and equipment rolls run first. A selected coin reward
+then uses one independent seeded roll from 1 to 7. Results 1–4 give Bronze,
+5–6 give Silver and 7 gives Gold. Each reward has one denomination. Existing
+cultural weights still affect whether the treasure pool selects coins
+versus gemstones. Human-owned pools can therefore award more Gold in
+absolute terms by awarding more coins, while all ordinary coin rewards use
+the same conditional split. Fixed quest payments and the arena chest's
+guaranteed 28 Gold remain Gold. Legacy saved coin rewards keep their amounts.
+
+Default random quantities are 14–35 Bronze, 4–12 Silver or 1–3 Gold.
+These provisional ranges lower ordinary Gold income. Existing Gold prices
+and fixed quest rewards were preserved, so use quests and guaranteed payments
+for early Gold purchases. Mera now buys feathers for 7 Bronze and sells them
+for 14 Bronze, giving Bronze an early use. Tune other goods after playtesting.
+
+A loot table can override ranges through **Coin Quantities**. Regional
+overrides use **Regional Coin Quantities**, keyed by the origin passed to
+loot generation. **Level Coin Quantities** applies overrides in ascending
+integer minimum level order, using dungeon depth or encounter difficulty
+as passed by the caller. Select a different table for a particular enemy or
+chest tier. Per-entry `coin_quantities` and `fixed_coin` are supported on
+regular table entries. **Fixed Coin** on the table overrides the ordinary
+denomination roll for explicitly authored rewards.
+
+The original `assets/bronze.png`, `assets/silver.png`, and `assets/gold.png`
+each use eight 32×32 frames in one row. Their SpriteFrames resources in
+`assets/items/treasure/` play at 10 FPS. Pickups use nearest filtering and
+default to 0.5 visual scale. Set `world_scale` on an individual coin
+definition for an override, or set **Coin World Scale** on the loot spawner.
+The scale changes drawing only. HUD and inventory use the first frame.
+
+### Merchant prices and save migration
+
+Goods can override the legacy Gold valuation with `ask_coins` and
+`bid_coins` dictionaries, such as `{"gold": 3, "silver": 5}`. Ordinary
+Gold prices retain regional pricing, reputation, stock and demand.
+Explicit coin quotes are fixed amounts and still use stock and demand.
+Merchant budgets can be compared in Bronze-equivalent units for bookkeeping.
+The player's wallet always receives or pays the exact quoted coins.
+
+Wallet snapshots add `silver` and `bronze` beside the existing `gold`.
+Old saves preserve Gold 1:1 and start at zero in absent denominations.
+Exchanges autosave through the standard character save flow. Claimed reward
+IDs and resolved persistent drops use the existing save fields.
+
+### Development lab
+
+Open `tests/economy/currency_lab.tscn` and press **F6**. **F1–F3** spawn
+Bronze, Silver and Gold. **C** opens a repeatable test chest. **E** speaks
+with the banker. **F6** grants 2,000 Bronze, **F7** empties the wallet,
+**F8** compares new pickup scales and **F9** samples 70,000 rolls.
+Use **7**, **8**, **9**, and **0** to test Bronze, Silver, Gold and mixed
+merchant prices. Try **9** with only 2,000 Bronze, then exchange twice and
+try again. The lab is development-only.

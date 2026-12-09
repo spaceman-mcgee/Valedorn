@@ -10,6 +10,8 @@ var visual := 0
 var landed := false
 var pickup_blocked := false
 var start: Vector2
+@export var coin_world_scale := 0.5
+var visual_scale := 1.0
 var icon: Texture2D
 var animation_frames: SpriteFrames
 const PICKUP_ANIMATION := &"spin"
@@ -21,6 +23,8 @@ func _ready() -> void:
 	var id: String = item.get("id", "gold" if item.kind == "gold" else "")
 	var definition: Dictionary = ValTreasurePool.CATALOG.definitions.get(id, {})
 	icon = ValTreasurePool.CATALOG.texture(id, true)
+	if item.kind in ["gold", "coin"]:
+		visual_scale = definition.get("world_scale", coin_world_scale)
 	if not GameState.preferences.values.reduced_effects:
 		animation_frames = definition.get("world_animation")
 	var tier := ValLootService.CATALOG.rarity(item.get("rarity", ""))
@@ -100,6 +104,7 @@ func _draw() -> void:
 				var frame := floori(elapsed * animation_frames.get_animation_speed(PICKUP_ANIMATION)) % count
 				texture = animation_frames.get_frame_texture(PICKUP_ANIMATION, frame)
 		if texture != null:
-			draw_texture(texture, (center - texture.get_size() / 2.0).round())
+			var dimensions := texture.get_size() * visual_scale
+			draw_texture_rect(texture, Rect2((center - dimensions / 2.0).round(), dimensions), false)
 		else:
 			draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), tint)

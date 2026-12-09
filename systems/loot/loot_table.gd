@@ -15,3 +15,10 @@ extends Resource
 @export var entries: Array[Dictionary]
 @export var treasure_pool: ValTreasurePool
 @export var treasure_owner := ""
+
+## Per-table quantity ranges, e.g. bronze: Vector2i(12, 24).
+@export var coin_quantities: Dictionary
+## Optional regional keys and ascending minimum encounter levels can override quantities.
+@export var regional_coin_quantities: Dictionary
+@export var level_coin_quantities: Dictionary
+@export_enum("random", "bronze", "silver", "gold") var fixed_coin := "random"

@@ -36,6 +36,10 @@ var notice_timeout := 0.0
 var hud_update := 0.0
 
 func _ready() -> void:
+	var wallet_row := ValWalletRow.new()
+	wallet_row.position = Vector2(16, 453)
+	add_child(wallet_row)
+	wallet_row.bind(GameState.loot_inventory, 20)
 	stats = _hud_label(Vector2(16, 410))
 	fortune_label = _hud_label(Vector2(16, 432))
 	tracked = _hud_label(Vector2(700, 36))
@@ -70,8 +74,8 @@ func _process(delta: float) -> void:
 	for item in GameState.loot_inventory.items:
 		if item.get("id") == "tonic":
 			tonics += item.amount
-	stats.text = "HP %d/%d   Energy %d/%d   Gold %d   Q Tonic ×%d   1 Ability   J Journal   P Pause" % [
-		actor.get("health"), health_cap, energy, energy_cap, GameState.loot_inventory.gold, tonics]
+	stats.text = "HP %d/%d   Energy %d/%d   Q Tonic ×%d   1 Ability   J Journal   P Pause" % [
+		actor.get("health"), health_cap, energy, energy_cap, tonics]
 	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
 	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
 	level_label.text = "Level %d · %s%s" % [progression.level, GameState.rank_definition().name,

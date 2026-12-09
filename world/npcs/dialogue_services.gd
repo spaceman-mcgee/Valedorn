@@ -77,6 +77,11 @@ static func _trade(action: String, profile: ValNpcProfile) -> String:
 	var markets: Dictionary = GameState.economy.get_or_add("markets", {})
 	var data := market.record(markets, GameState.world_day)
 	var id := action.substr(action.find("_") + 1)
+	if action.begins_with("buy_"):
+		var price: Dictionary = market.quote(id, data, trusted).get("ask_coins", {})
+		for currency in price:
+			if inventory.balance(currency) < price[currency]:
+				return "Requires %s. Exchange coins at the bank." % ValCoins.describe(price)
 	var traded := market.buy(inventory, id, data, trusted) if action.begins_with("buy_") \
 		else market.sell(inventory, _sellable_uid(inventory, id), data, trusted)
 	if traded:

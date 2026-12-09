@@ -12,7 +12,7 @@ else
 - Turn in Road Patrol [if quest_options["road_patrol"]["can_complete"] /] [#complete=road_patrol] => start
 - Buy a Healing Tonic for {{tonic_price}} gold [#service=tonic] => start
 - Timber prices
-	{{npc_name}}: I sell timber for {{timber["ask"]}} gold when I have stock. I have {{timber["stock"]}} left. Mera has her own rates.
+	{{npc_name}}: I sell timber for {{timber["ask_text"]}} when I have stock. I have {{timber["stock"]}} left. Mera has her own rates.
 	- Buy one timber [if timber["buy"] /] [#service=buy_timber] => start
 	- Back => start
 - Tell me about the road

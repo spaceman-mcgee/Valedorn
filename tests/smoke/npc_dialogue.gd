@@ -15,7 +15,7 @@ func run() -> void:
 	await physics_frame
 	var town := current_scene
 	var population: Node = town.population
-	if town.handcrafted.size() != 2 or population.residents.is_empty() or game.character_data != appearance:
+	if town.handcrafted.size() != 3 or population.residents.is_empty() or game.character_data != appearance:
 		fail("Missing authored or generated population, or NPC generation changed the player")
 		return
 	for actor in population.residents.values():
