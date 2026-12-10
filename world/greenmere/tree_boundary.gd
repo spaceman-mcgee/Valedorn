@@ -1,7 +1,7 @@
 extends StaticBody2D
 ## Each rectangle defines an uninterrupted line of trees and a matching solid barrier.
 
-const PINE = preload("res://assets/props/pine.png")
+const TREE = preload("res://assets/props/tree1.png")
 @export var rows: Array[Rect2]
 
 func _ready() -> void:
@@ -19,7 +19,8 @@ func _ready() -> void:
 		for index in count:
 			var ratio := (index + 0.5) / count
 			var tree := Sprite2D.new()
-			tree.texture = PINE
+			tree.texture = TREE
+			tree.scale = Vector2(2, 2)
 			tree.position = (Vector2(row.position.x + row.size.x * ratio, row.get_center().y)
 				if horizontal else Vector2(row.get_center().x, row.position.y + row.size.y * ratio))
 			tree.position.y -= 13.0
