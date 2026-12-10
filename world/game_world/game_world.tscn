@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://diiwusaio4l78"]
 
+[ext_resource type="PackedScene" path="res://world/travel/greenmere/chest.tscn" id="fate_chest"]
+[ext_resource type="PackedScene" path="res://ui/loot/inventory_panel.tscn" id="fate_ui"]
 [ext_resource type="Script" uid="uid://becbtpwen3pqm" path="res://world/game_world/game_world.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://dtbi1n1u8sudo" path="res://world/class_entry/class_entry.tscn" id="2_nx7k0"]
 [ext_resource type="PackedScene" uid="uid://ls76sqo3hyjt" path="res://ui/HUD/hud.tscn" id="4_upu1s"]
@@ -26,7 +28,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 470.0
 offset_bottom = 40.0
-text = "Valedorn combat arena   •   F6 Dungeon"
+text = "Valedorn combat arena   •   F6 Dungeon   •   F7 Greenfold   •   F8 Greenmere Road   •   F9 Greenmere   •   F10 Loose Ends   •   I Inventory"
 
 [node name="HUD" parent="." unique_id=616328297 instance=ExtResource("4_upu1s")]
 
@@ -63,3 +65,19 @@ position = Vector2(135, 476)
 
 [node name="Hobgoblin6" parent="." unique_id=281701680 instance=ExtResource("6_sp01v")]
 position = Vector2(846, 59)
+
+[node name="LootInventory" parent="." instance=ExtResource("fate_ui")]
+
+[node name="LootChest" parent="." instance=ExtResource("fate_chest")]
+position = Vector2(537, 240)
+
+[node name="ChestLabel" type="Label" parent="LootChest"]
+offset_left = -35.0
+offset_top = -30.0
+text = "E Supplies"
+mouse_filter = 2
+
+[node name="OpeningHelp" type="Label" parent="CanvasLayer"]
+offset_left = 16.0
+offset_top = 42.0
+mouse_filter = 2

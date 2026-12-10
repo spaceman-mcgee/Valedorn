@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actors/wildlife/species.gd" id="1"]
+[ext_resource type="Resource" path="res://data/wildlife/chicken_loot.tres" id="2"]
+[ext_resource type="PackedScene" path="res://actors/wildlife/poof.tscn" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "chicken"
+display_name = "Chicken"
+category = 1
+damageable = true
+nearby_reaction = 1
+max_health = 7
+loot = ExtResource("2")
+defeat_effect = ExtResource("3")
+variants = Array[Dictionary]([{"weight": 14, "color": Color(0.93, 0.88, 0.78, 1)}, {"weight": 7, "color": Color(0.72, 0.48, 0.31, 1)}, {"weight": 4, "color": Color(0.32, 0.31, 0.37, 1)}])

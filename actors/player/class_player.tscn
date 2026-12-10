@@ -1,5 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Script" path="res://actors/player/animation/character_rig.gd" id="anim_rig"]
 [ext_resource type="Script" path="res://actors/player/class_player.gd" id="1"]
 [ext_resource type="Script" path="res://actors/player/components/energy.gd" id="2"]
 [ext_resource type="Script" path="res://actors/player/components/progression.gd" id="3"]
@@ -45,3 +46,6 @@ script = ExtResource("6")
 
 [node name="Hierophant" type="Node2D" parent="AbilityHost"]
 script = ExtResource("7")
+
+[node name="CharacterRig" type="Node2D" parent="Visuals"]
+script = ExtResource("anim_rig")

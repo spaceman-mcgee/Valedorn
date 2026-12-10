@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://combat/attack_modifiers.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Blade Dancer"
+minimum_displacement = 33.6
+maximum_displacement = 96.0
+animation_speed = 1.2
+damage_multiplier = 0.85

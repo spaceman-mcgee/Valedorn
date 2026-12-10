@@ -6,6 +6,7 @@ extends CanvasLayer
 var progression: Node
 
 func bind_player(player: Node2D) -> void:
+	actor = player
 	if is_instance_valid(progression):
 		progression.disconnect(_xp_signal(progression), _on_xp_changed)
 		progression.disconnect("level_changed", _on_level_changed)
@@ -25,3 +26,85 @@ func _on_xp_changed(current: int, required: int) -> void:
 
 func _on_level_changed(new_level: int) -> void:
 	level_label.text = "Level %d" % new_level
+
+var actor: Node2D
+var stats: Label
+var tracked: Label
+var notice: Label
+var fortune_label: Label
+var notice_timeout := 0.0
+var hud_update := 0.0
+
+func _ready() -> void:
+	var wallet_row := ValWalletRow.new()
+	wallet_row.position = Vector2(16, 453)
+	add_child(wallet_row)
+	wallet_row.bind(GameState.loot_inventory, 20)
+	stats = _hud_label(Vector2(16, 410))
+	fortune_label = _hud_label(Vector2(16, 432))
+	tracked = _hud_label(Vector2(700, 36))
+	notice = _hud_label(Vector2(16, 368))
+	add_child(preload("res://ui/HUD/session_menus.gd").new())
+	GameState.game_event.connect(_on_game_event)
+	_refresh_quest()
+
+func _hud_label(location: Vector2) -> Label:
+	var label := Label.new()
+	label.position = location
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_outline_color", Color("#10151b"))
+	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_font_size_override("font_size", 14)
+	add_child(label)
+	return label
+
+func _process(delta: float) -> void:
+	notice_timeout -= delta
+	if notice_timeout <= 0:
+		notice.text = ""
+	hud_update -= delta
+	if hud_update > 0 or not is_instance_valid(actor):
+		return
+	hud_update = 0.15
+	var health_cap: float = actor.get("max_health") if "max_health" in actor else actor.get("maximum_health")
+	var energy_node := actor.get_node_or_null("Energy")
+	var energy: float = energy_node.current if energy_node != null else actor.get("energy")
+	var energy_cap: float = energy_node.maximum if energy_node != null else actor.get("max_energy")
+	var tonics := 0
+	for item in GameState.loot_inventory.items:
+		if item.get("id") == "tonic":
+			tonics += item.amount
+	stats.text = "HP %d/%d   Energy %d/%d   Q Tonic ×%d   1 Ability   J Journal   P Pause" % [
+		actor.get("health"), health_cap, energy, energy_cap, tonics]
+	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
+	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
+	level_label.text = "Level %d · %s%s" % [progression.level, GameState.rank_definition().name,
+		"" if barrier.is_empty() else " · " + barrier]
+	if not barrier.is_empty():
+		exp_bar.value = mini(progression.experience, progression.xp_required())
+
+func _refresh_quest() -> void:
+	tracked.text = GameState.QUEST_BOOK.objective_text(GameState, GameState.tracked_quest)
+	tracked.custom_minimum_size.x = 235
+	tracked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+func _on_game_event(kind: String, payload: Dictionary) -> void:
+	match kind:
+		"quest_update", "quest_complete", "journal":
+			_refresh_quest()
+			if kind != "journal":
+				notice.text = "%s · %s" % [payload.name, "Completed" if kind == "quest_complete" else "Objective updated"]
+		"collect":
+			if GameState.preferences.values.loot_notice:
+				notice.text = "+%d %s" % [payload.amount, payload.name]
+		"xp": notice.text = "+%d XP" % payload.amount
+		"level": notice.text = "Level %d reached" % payload.level
+		"rank": notice.text = "Promoted to " + payload.name
+		"reputation": notice.text = "%+d reputation · %s" % [payload.amount, payload.scope.capitalize()]
+		"discover": notice.text = "Discovered " + payload.id.replace("_", " ").capitalize()
+		"checkpoint": notice.text = "Checkpoint reached"
+		"respawn": notice.text = "Defeated · Returned to this area's safe entry"
+		"tonic": notice.text = "Healing Tonic used"
+		"save_error": notice.text = "Autosave failed. Try saving from Pause."
+		_: return
+	notice_timeout = 3.0

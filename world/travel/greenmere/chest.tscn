@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="PlaceholderChest" type="Node2D"]
+
+[node name="Box" type="Polygon2D" parent="."]
+color = Color(0.56, 0.31, 0.13, 1)
+polygon = PackedVector2Array(-12, -8, 12, -8, 12, 8, -12, 8)
+
+[node name="Lid" type="Polygon2D" parent="."]
+color = Color(0.83, 0.52, 0.2, 1)
+polygon = PackedVector2Array(-12, -8, 12, -8, 12, -1, -12, -1)
+
+[node name="Latch" type="Polygon2D" parent="."]
+color = Color(1, 0.87, 0.36, 1)
+polygon = PackedVector2Array(-2, -4, 2, -4, 2, 3, -2, 3)

@@ -99,3 +99,100 @@ Move toward scene composition, custom Resources for items and quests, and TileMa
 7. Add automated build/test checks when the systems grow.
 
 **First game-development principle:** polish the small explore/quest/fight/return cycle before expanding the world map.
+
+## Hybrid overworld
+
+Valedorn uses four kinds of places:
+
+- **Settlements** are authored cities, villages, and towns.
+- **Travel regions** connect destinations with authored roads. An authored roadside reserves space for trees, signs, NPCs, and quest landmarks. Walk past it into seeded wilderness in the same scene.
+- **Dungeons** are procedural exploration runs with their own progression. Greenfold retains 50 forest layers, checkpoints every five layers, and enemy scaling by depth.
+- **Points of interest** are authored structures or encounters. A regional profile can place them at eligible wilderness sites.
+
+A travel-region mask protects the road, its irregular verge, and marked entrances. Wilderness terrain and major discoveries repeat from the region seed. Population checks use sites on reachable ground and apply spacing and quantity limits. Example provisional chances include 4/7 herbs, 2/7 enemies, 1/7 treasure, 1/14 camps, 1/49 ruins, 1/147 rare encounters, and 1/343 Forgotten Chambers. Region profiles control how risk increases at greater walking distances from the road.
+
+The provisional population interval is seven in-game days. Permanent terrain and landmark discoveries survive refreshes. Unique rewards remain collected. Ordinary encounters and repeatable rewards use their current refresh period. The Greenmere Road scene provides temporary debug controls for time and regeneration while the world clock and inventory systems are pending. See [Hybrid travel region development](TRAVEL_REGIONS.md).
+
+## Fateknots and Loose Ends
+
+Fight guardians, open chests, and gather resources to collect physical loot. Equipment can drop ready to wear or inside a Woodland Fateknot. A knot reveals its rarity, origin and item level immediately. The item and rolls remain hidden until a Fateweaver unravels it.
+
+At Loose Ends in Greenmere, Merriwick Thimblethorn can **Trust Fate** to roll from all eligible categories or **Guide Fate** for an added fee to narrow the category. The knot's rarity and identification seed are fixed at acquisition. Perfect Knots are independent of rarity and maximize rolled attributes. The equipment is yours as soon as the transaction succeeds. The reveal can be skipped.
+
+Gold, stackable supplies, unique rewards, individual equipment, and individual Fateknots share the playtest inventory. Equipping compatible gear uses the existing combat damage path. Protected-item flags reserve future death rules.
+
+**Reweaving** will reroll eligible existing attributes. **Unthreading** will salvage equipment into materials such as **Fate Thread**. Wonderseeds are cultivation rewards. Echoes are potential rewards associated with significant defeated enemies. Each will have its own lifecycle and can supply rewards through the shared inventory when implemented. [Fateknot playtest and authoring guide](FATEKNOTS.md)
+
+## Early-game vertical slice
+
+The arena serves as a temporary opening area. A new character receives a protected starter weapon appropriate to their class, and optional opening prompts introduce the controls. Greenmere links Scout Rowan, Greenmere Road, and Loose Ends. Woodland Watch leads through the road to the Warden on Greenfold layer five. The Warden milestone allows promotion from Wayfarer once the character reaches level ten. The fifty-layer Greenfold expedition remains available beyond that first promotion.
+
+Experience advances character level. Adventurer rank describes proven accomplishments and sets a level cap. Settlement reputation and global renown are separate from both. Ordinary enemy kills can earn XP and advance an accepted contract. Reputation comes from specific accomplishments and quest turn-ins.
+
+The prototype uses separate, versioned character slots and a shared transition entry point with named spawn anchors. Manual saves resume at a safe scene anchor or checkpoint. This is provisional and does not imply the final save, death, or challenge rules. See [vertical slice implementation and testing](VERTICAL_SLICE.md).
+
+## Modular character animation
+
+Bodies animate shared actions. Equipment definitions supply separate art and grips, while frame attachment profiles control hand positions and directional draw order. The visual rig follows the existing combat controller and cannot fire weapons or damage targets. Native 32×48 locomotion art stays in use. The temporary weaponless action frames, direction mirroring, and tool previews are documented in the [animation and artwork workflow](animation/README.md).
+
+## Greenmere conversations and population
+
+Major and minor NPCs use authored Dialogue Manager files. Rowan retains the quest and merchant interactions, Mera provides a second permanent shopkeeper, and Merriwick opens the existing Fateweaver interface. Ambient townsfolk reuse shared character visuals and draw authored responses from occupation, personality, reputation and story rules. Character saves retain residents and recent dialogue, and visitors refresh on an in-game interval. See the [NPC and dialogue authoring guide](npcs/README.md).
+
+## Wealth, trade and adaptive fortune
+
+Adventurer, Merchant, Artisan and Explorer describe compatible playstyles.
+Every combat class can pursue any combination. Combat earns respect,
+reputation opens doors, wealth buys optional opportunities, and fortune
+improves the odds of discovering an opportunity the player still has to earn.
+
+The prototype adds gemstone stacks, cultural treasure preferences, finite
+merchant stock and demand, the Fortune Slot, and a seeded woodland cave
+encounter. Gold is the standardized currency. Ruby, emerald and sapphire are
+tradeable gems; amethyst, pearl and diamond are reserved content. Cultural
+tendencies and market prices are data, and the examples establish no permanent
+lore. See [Economy, Treasure and Fortune](ECONOMY_TREASURE_FORTUNE.md) for
+configuration, provisional values, artwork paths and playtesting.
+
+## Passive creatures and ambient wildlife
+
+Passive animals use shared species definitions, weighted appearances and
+scene-local placement groups. Greenmere chickens peck, wander and flee.
+They yield one feather on defeat and award no combat XP. Horses graze and
+can startle nearby, with protected livestock excluded from combat damage.
+Character saves retain animal homes, appearances, respawn deadlines and
+uncollected feathers. See [Passive creature authoring](wildlife/README.md)
+for the lab, Inspector settings, and artwork workflow.
+
+Species can investigate, startle, flee, or ignore nearby danger. Spawners
+can restore a group on its own timer, keep defeats permanent, or wait for
+the next eligible regional refresh.
+
+## Seamless overworld foundation
+
+The development lab uses normalized geography, fixed road geometry and
+streamed terrain around one player. The synthetic fixture is for testing
+chunk boundaries, collision and the travel timer. Campaign placement and
+travel estimates await the original Valedorn and Aurelion map.
+See [Seamless overworld development foundation](../docs/WORLD_BLOCKOUT_GUIDE.md).
+
+## Warrior heavy momentum and specializations
+
+Released heavy attacks carry the Warrior forward through ordinary collision.
+The base profile targets 32 px at full charge and preserves the existing
+damage and hit window. Blade Dancer explores longer lunges and faster
+attack chaining. Bastion explores shorter commitment, stronger impacts
+and resistance to lighter interruptions. Blocking, counterattacks and
+skill trees remain future work. See the [heavy attack lab and authoring
+guide](combat_lab/HEAVY_ATTACK.md).
+
+Named region overlays, explicit crossing permissions and arrival timing
+can be tested on the synthetic fixture.
+
+## Physical currency
+
+Bronze, Silver, and Gold are independent physical balances. Bankers offer
+manual exchange at ten Bronze per Silver and ten Silver per Gold. Each
+ordinary coin reward makes one 4/7 Bronze, 2/7 Silver, 1/7 Gold roll after
+the loot system chooses currency. See [the economy guide](ECONOMY_TREASURE_FORTUNE.md)
+for merchant pricing, authoring, migration, and the currency lab.

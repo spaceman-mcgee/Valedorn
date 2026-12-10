@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/loot/loot_table.gd" id="1"]
+
+[ext_resource type="Resource" path="res://data/economy/enemy_treasure.tres" id="treasure"]
+
+[resource]
+script = ExtResource("1")
+entries = [{"kind": "gear", "weight": 5}, {"kind": "gold", "id": "gold", "name": "Gold", "amount": 12, "weight": 5, "protected": false}, {"kind": "material", "id": "bark", "name": "Ironbark", "amount": 2, "weight": 3, "protected": false}, {"kind": "junk", "id": "scrap", "name": "Frayed Scrap", "amount": 1, "weight": 2, "protected": false}]
+treasure_pool = ExtResource("treasure")

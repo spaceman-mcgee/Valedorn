@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/loot/loot_table.gd" id="1"]
+
+[ext_resource type="Resource" path="res://data/economy/ruin_treasure.tres" id="treasure"]
+
+[resource]
+script = ExtResource("1")
+drop_chance = Vector2i(1, 1)
+rolls = 1
+entries = [{"kind": "unique", "id": "woodland_relic", "name": "Woodland Relic", "amount": 1, "weight": 1, "protected": true}]
+treasure_pool = ExtResource("treasure")
