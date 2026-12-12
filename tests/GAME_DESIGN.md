@@ -203,3 +203,11 @@ Ordinary, charged and sustained actions use the shared Energy component
 for all four classes. Warrior and Blade Dancer retain the charged lunge.
 The experimental Bastion profile trades it for a frontal shield and a
 brief rewarded parry window. See [combat costs and lab controls](combat_lab/COMBAT_ENERGY.md).
+
+## Selectable Warrior specializations
+
+Blade Dancer and Bastion can be activated outside combat through **K**.
+They retain separate mastery levels, points and purchases across switches
+and saves. Character level, rank and equipment remain shared. See the
+[specialization guide](../docs/SPECIALIZATION_GUIDE.md) for implemented
+skills and lab controls.

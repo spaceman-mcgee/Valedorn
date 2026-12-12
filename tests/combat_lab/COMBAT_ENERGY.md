@@ -23,7 +23,7 @@ additional cooldown.
 
 ## The Bastion profile
 
-In the development Bastion profile right-click raises the shield instead
+In the Bastion profile right-click raises the shield instead
 of charging a heavy attack. Raising costs 7 and opens a 0.20 s parry window.
 Holding costs 14/s and slows movement to 50%. Normal attack inputs are
 rejected while the shield is maintained. Release or dodge lowers the shield
@@ -66,8 +66,8 @@ do not receive additional stagger.
 A specialization selects a `ValAttackModifiers` resource with optional
 `ValShieldRules`. Equipment, skills and future statuses can resolve
 `maximum_multiplier`, `regeneration_multiplier`, `cost_multiplier`, and
-`prevent_regeneration` through `ValEnergy.apply_modifiers()`. There is no
-production specialization unlock or automatic counterattack yet.
+`prevent_regeneration` through `ValEnergy.apply_modifiers()`. Bastion is selectable in the live Warrior menu. Counterforce is a
+purchased skill. See the [specialization guide](../../docs/SPECIALIZATION_GUIDE.md).
 
 Replace the placeholder shield overlay in `combat/shield_visual.gd`
 with off-hand equipment art and directional raise, hold, walk, lower,

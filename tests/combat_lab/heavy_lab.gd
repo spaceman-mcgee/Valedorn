@@ -38,11 +38,14 @@ var option := 0
 var attack_delay := 0.0
 var test_hit: ValIncomingHit
 var attack_name := ""
+var mastery_dialog: AcceptDialog
 
 func _ready() -> void:
 	if not OS.is_debug_build():
 		queue_free()
 		return
+	if not GameState.has_character():
+		GameState.active_player = player
 	_select(0)
 	for wall in [Rect2(260, -190, 18, 390), Rect2(70, 260, 260, 16),
 		Rect2(70, 322, 260, 16), Rect2(-610, -400, 1220, 24), Rect2(-610, 455, 1220, 24),
@@ -51,6 +54,9 @@ func _ready() -> void:
 
 func _select(index: int) -> void:
 	player.select_combat_profile(PROFILES[index].duplicate(true))
+	if not GameState.has_character():
+		var ids := ["", "warrior_blade_dancer", "warrior_bastion"]
+		GameState.switch_specialization(ids[index], true)
 
 func _add_wall(rect: Rect2) -> void:
 	var wall := StaticBody2D.new()
@@ -82,6 +88,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_F7: _schedule("Projectile packet", 0.5, 11)
 		KEY_F8: _schedule("Unblockable", 0.55, 0)
 		KEY_F9: _schedule("Guard breaker", 0.65, 7)
+		KEY_K: _mastery_menu()
 		KEY_F10:
 			player.energy_meter.current = player.energy_meter.maximum
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
@@ -95,6 +102,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				target.set(setting[1], (value + Vector3.ONE * step).clamp(Vector3.ZERO, Vector3.ONE * 25.0))
 			else:
 				target.set(setting[1], clampf(float(value) + step, setting[3], setting[4]))
+
+func _mastery_menu() -> void:
+	if GameState.has_character() or is_instance_valid(mastery_dialog):
+		return
+	mastery_dialog = AcceptDialog.new()
+	mastery_dialog.title = "Specialization Lab"
+	mastery_dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	var panel := ValSpecializationMenu.new()
+	panel.debug_controls = true
+	mastery_dialog.add_child(panel)
+	add_child(mastery_dialog)
+	mastery_dialog.visibility_changed.connect(func():
+		if not mastery_dialog.visible:
+			get_tree().paused = false
+			mastery_dialog.queue_free())
+	get_tree().paused = true
+	mastery_dialog.popup_centered()
 
 func _tuning_target(section: String) -> Object:
 	if section == "player":
@@ -137,5 +161,5 @@ func _process(delta: float) -> void:
 	report.text += "Shield %s · %.2f s · %s %d · %s %s\n" % [
 		ValShieldGuard.State.keys()[guard.state], guard.timer, guard.feedback, guard.last_damage,
 		attack_name, "%.2f s" % attack_delay if test_hit != null else ""]
-	report.text += "F1–F3 profiles · F4–F9 incoming hits · F10 refill · Tab setting · [ / ] adjust\n%s %s" % [
+	report.text += "F1–F3 profiles · F4–F9 incoming hits · F10 refill · K mastery · Tab setting · [ / ] adjust\n%s %s" % [
 		String(setting[1]).capitalize(), str(target.get(setting[1])) if target != null else "Unavailable"]
