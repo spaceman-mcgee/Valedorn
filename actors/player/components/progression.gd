@@ -14,7 +14,7 @@ var managed := false
 func xp_required() -> int:
 	return rules.xp_required(level)
 
-func gain_xp(amount: int, source_level := 0) -> void:
+func gain_xp(amount: int, source_level := 0) -> int:
 	if source_level > 0 and level - source_level >= rules.trivial_level_gap:
 		amount = floori(amount * rules.trivial_xp_multiplier)
 	experience += maxi(0, amount)
@@ -22,6 +22,7 @@ func gain_xp(amount: int, source_level := 0) -> void:
 	_check_levels()
 	if managed and amount > 0:
 		GameState.game_event.emit("xp", {"amount": amount})
+	return maxi(0, amount)
 
 func _check_levels() -> void:
 	if managed:

@@ -200,10 +200,7 @@ func _spawn_impact(amount: int) -> void:
 func _die() -> void:
 	defeated.emit()
 	var recipient := target if is_instance_valid(target) else get_tree().get_first_node_in_group("player")
-	if recipient != null:
-		var progression := recipient.get_node_or_null("Progression") as ValProgression
-		if progression != null:
-			progression.gain_xp(xp_reward, reward_level)
+	GameState.award_enemy_xp(self, recipient, xp_reward, reward_level)
 	GameState.game_event.emit("enemy", {"id": "hobgoblin"})
 
 	if not respawn_for_testing:
@@ -220,6 +217,8 @@ func _die() -> void:
 
 
 func _respawn() -> void:
+	remove_meta("xp_awarded")
+	remove_meta("mastery_credit")
 	health = max_health
 	health_bar.value = health
 	global_position = home_position

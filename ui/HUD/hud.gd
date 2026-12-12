@@ -42,6 +42,7 @@ func _on_level_changed(new_level: int) -> void:
 	level_label.text = "Level %d" % new_level
 
 var actor: Node2D
+var skill_status: Label
 var stats: Label
 var tracked: Label
 var notice: Label
@@ -59,6 +60,7 @@ func _ready() -> void:
 	exp_bar.add_theme_stylebox_override("fill", _fill(Color("#74bd72")))
 	_hud_label(Vector2(420, 448)).text = "♥"
 	_hud_label(Vector2(570, 448)).text = "ϟ"
+	skill_status = _hud_label(Vector2(16, 390))
 	stats = _hud_label(Vector2(16, 410))
 	fortune_label = _hud_label(Vector2(16, 432))
 	tracked = _hud_label(Vector2(700, 36))
@@ -127,8 +129,9 @@ func _process(delta: float) -> void:
 	for item in GameState.loot_inventory.items:
 		if item.get("id") == "tonic":
 			tonics += item.amount
-	stats.text = "HP %d/%d   Energy %d/%d   Q Tonic ×%d   1 Ability   J Journal   P Pause" % [
+	stats.text = "HP %d/%d   Energy %d/%d   Q Tonic ×%d   1 Ability   J Journal   K Skills   P Pause" % [
 		actor.get("health"), health_cap, energy, energy_cap, tonics]
+	skill_status.text = actor.skill_effects.status_text() if "skill_effects" in actor else ""
 	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
 	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
 	level_label.text = "Level %d · %s%s" % [progression.level, GameState.rank_definition().name,
@@ -143,6 +146,8 @@ func _refresh_quest() -> void:
 
 func _on_game_event(kind: String, payload: Dictionary) -> void:
 	match kind:
+		"mastery_level":
+			notice.text = "%s Mastery increased to Level %d" % [payload.name, payload.level]
 		"quest_update", "quest_complete", "journal":
 			_refresh_quest()
 			if kind != "journal":

@@ -41,7 +41,7 @@ func apply_modifiers(resolved: Dictionary) -> void:
 func note_combat() -> void:
 	combat_remaining = combat_duration
 
-func advance(delta: float, restricted: bool) -> void:
+func advance(delta: float, restricted: bool, bonus := 0.0) -> void:
 	var start := minf(delta, regen_delay_remaining)
 	var combat_end := clampf(combat_remaining, start, delta)
 	regen_delay_remaining = maxf(0.0, regen_delay_remaining - delta)
@@ -50,7 +50,7 @@ func advance(delta: float, restricted: bool) -> void:
 	if restricted or modifiers.get("prevent_regeneration", false) or current >= maximum:
 		return
 	var amount := (combat_end - start) * regeneration_per_second + (delta - combat_end) * idle_regeneration_per_second
-	current += amount * maxf(0.0, modifiers.get("regeneration_multiplier", 1.0))
+	current += amount * maxf(0.0, modifiers.get("regeneration_multiplier", 1.0)) * (1.0 + bonus)
 
 func cost(amount: float) -> float:
 	return maxf(0.0, amount) * maxf(0.0, modifiers.get("cost_multiplier", 1.0))

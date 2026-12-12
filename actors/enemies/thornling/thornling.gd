@@ -197,11 +197,8 @@ func _die() -> void:
 	respawn_timer = 2.0
 	velocity = Vector2.ZERO
 	knockback_velocity = Vector2.ZERO
-	if is_instance_valid(target):
-		var progression = target.get_node_or_null("Progression")
-
-		if progression != null:
-			progression.gain_xp(14)
+	var recipient := target if is_instance_valid(target) else get_tree().get_first_node_in_group("player")
+	GameState.award_enemy_xp(self, recipient, 14)
 	visible = false
 	body_shape.set_deferred("disabled", true)
 	hurt_shape.set_deferred("disabled", true)
@@ -210,6 +207,8 @@ func _die() -> void:
 
 
 func _respawn() -> void:
+	remove_meta("xp_awarded")
+	remove_meta("mastery_credit")
 	health = max_health
 	global_position = home_position
 	state = State.IDLE

@@ -25,6 +25,7 @@ const SAVE_PATH := ValCharacterSaves.LEGACY
 
 const FORTUNE: ValFortune = preload("res://data/economy/adaptive_fortune.tres")
 
+var mastery := ValMastery.new()
 var economy := {}
 var wildlife := {}
 var wildlife_rewards := {}
@@ -96,6 +97,7 @@ func start_new_game(data: Dictionary) -> void:
 	regions.clear()
 	populations.clear()
 	checkpoints.clear()
+	mastery.restore({}, active_equipment_class)
 	economy.clear()
 	wildlife.clear()
 	wildlife_rewards.clear()
@@ -216,6 +218,70 @@ func bind_player(player: Node2D) -> void:
 		energy_node.current = energy
 	else:
 		player.set("energy", energy)
+	_refresh_specialization()
+
+func switch_specialization(id: String, debug_override := false) -> String:
+	var override := debug_override and OS.is_debug_build()
+	if not is_instance_valid(active_player) or not active_player.has_method("apply_specialization"):
+		return "No compatible active player."
+	if not override and (transition_pending or not active_player.can_switch_specialization()):
+		return "Leave combat and finish the current action first."
+	if not id.is_empty():
+		var data := ValMastery.definition(id)
+		var level: int = active_player.get_node("Progression").level
+		if data == null or not mastery.eligible(data, active_equipment_class, level, rank_index, achievements):
+			return "Specialization locked."
+		if data.profile.shield != null and not override and not _provide_training_shield():
+			return "Equip a one-handed sword and shield, or free a bag slot for a training shield."
+		mastery.record(id).unlocked = true
+	mastery.active = id
+	_refresh_specialization()
+	autosave()
+	return ""
+
+func _provide_training_shield() -> bool:
+	if not active_player.has_one_handed_weapon():
+		return false
+	if loot_inventory.equipped.has("offhand"):
+		return active_player.has_compatible_shield()
+	var id := "training_shield"
+	var uid := "starter/" + id
+	if loot_inventory.index_of(uid) < 0:
+		var item := {"uid": uid, "kind": "equipment", "id": id, "name": "Training Shield",
+			"rarity": "common", "level": 1, "origin": "Bastion training", "stats": {},
+			"attributes": {}, "effects": [], "perfect": false, "protected": true}
+		if not loot_inventory.add(item):
+			return false
+	return loot_inventory.equip(uid, "Warrior")
+
+func purchase_skill(id: String, skill: String) -> bool:
+	if not mastery.purchase(id, skill):
+		return false
+	_refresh_specialization()
+	autosave()
+	return true
+
+func _refresh_specialization() -> void:
+	if is_instance_valid(active_player) and active_player.has_method("apply_specialization"):
+		var data := ValMastery.definition(mastery.active)
+		if data != null and data.base_class != active_equipment_class:
+			data = null
+		active_player.apply_specialization(data, mastery.modifiers() if data != null else {})
+
+func award_enemy_xp(enemy: Node, recipient: Node, amount: int, level := 0) -> void:
+	if enemy.has_meta("xp_awarded") or not is_instance_valid(recipient):
+		return
+	var progression := recipient.get_node_or_null("Progression") as ValProgression
+	if progression == null:
+		return
+	enemy.set_meta("xp_awarded", true)
+	var earned := progression.gain_xp(amount, level)
+	var credit: Dictionary = enemy.get_meta("mastery_credit", {})
+	if recipient == active_player and has_character() and credit.get("player", 0) == recipient.get_instance_id():
+		var id: String = credit.get("id", "")
+		if mastery.award(id, earned):
+			game_event.emit("mastery_level", {"id": id, "name": ValMastery.definition(id).display_name,
+				"level": mastery.record(id).level})
 
 func capture_player() -> void:
 	if not is_instance_valid(active_player) or not active_player.is_inside_tree():
@@ -269,6 +335,7 @@ func save_playtest() -> Error:
 	save.set_value("character", "rank", rank_index)
 	save.set_value("loot", "inventory", loot_inventory.snapshot())
 	save.set_value("economy", "state", economy)
+	save.set_value("specializations", "mastery", mastery.snapshot())
 	save.set_value("wildlife", "animals", wildlife)
 	save.set_value("wildlife", "rewards", wildlife_rewards)
 	save.set_value("game", "progress", {"achievements": achievements, "reputation": reputation, "quests": quests,
@@ -325,6 +392,7 @@ func load_playtest(slot := -1) -> Error:
 	wildlife = saved_animals if saved_animals is Dictionary else {}
 	wildlife_rewards = saved_rewards if saved_rewards is Dictionary else {}
 	loot_inventory.restore(saved_inventory)
+	mastery.restore(save.get_value("specializations", "mastery", {}), active_equipment_class)
 	if not economy.has("best_gear"):
 		for item in loot_inventory.items:
 			record_gear(item)
