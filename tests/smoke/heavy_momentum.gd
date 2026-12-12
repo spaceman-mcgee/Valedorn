@@ -61,16 +61,12 @@ func run() -> void:
 	player.global_position = Vector2(220, 0)
 	player.heavy_charge_elapsed = player.heavy_full_charge
 	player._release_heavy_attack(Vector2.RIGHT)
-	lab._select(2)
-	check(player.get_instance_id() == identity and player.committed_heavy.label == "Blade Dancer", "Profile switch preserves player and committed attack")
+	check(player.committed_heavy.label == "Blade Dancer", "Blade Dancer attack uses profile")
 	await create_timer(0.45).timeout
 	check(player.global_position.x < 260.0 and player.heavy_actual_displacement < 96.0, "Solid wall clips Blade Dancer momentum")
 
-	player.global_position = Vector2.ZERO
-	player.heavy_charge_elapsed = player.heavy_full_charge
-	player._release_heavy_attack(Vector2.RIGHT)
-	await create_timer(0.25).timeout
-	check(absf(player.global_position.x - 8.0) < 0.75 and player.heavy_damage_amount == 40, "Bastion momentum and damage")
+	lab._select(2)
+	check(player.get_instance_id() == identity and player.heavy_modifiers.shield != null, "Bastion selects shield on the same player")
 	for message in failures:
 		push_error(message)
 	if failures.is_empty():

@@ -8,15 +8,14 @@ controls. The arena also contains a dummy and two moving Hobgoblins.
 
 - **F1** selects Base Warrior (11.2–32 px, original damage).
 - **F2** selects Blade Dancer (33.6–96 px, 1.2× swing speed, 0.85× base damage).
-- **F3** selects Bastion (2.8–8 px, 0.9× swing speed, 0.16 s additional
-  recovery, 1.25× base damage, plus knockback and stagger). During
-  charging it takes 20% less damage. Heavy actions withstand nonlethal
-  hits of up to 12 damage after resistance.
+- **F3** selects Bastion. Right-click raises a shield with a timed parry
+  window. See [Combat Energy, guarding and parrying](COMBAT_ENERGY.md).
 - **Tab** cycles the tuning field. Use **[** or **]** to change it.
   Adjust minimum and maximum travel, duration, charge power, deceleration,
   recovery, damage multiplier, knockback, stagger or swing speed.
   Settings are local to this instance. Selecting a profile again restores
-  its starting values. An attack already released keeps its snapshot.
+  its starting values. Switching profiles ends the current action. Tuning an
+  already released heavy does not change its committed snapshot.
 
 The HUD shows charge, state, desired momentum distance and actual net
 movement from release. The net movement includes any manual movement.
