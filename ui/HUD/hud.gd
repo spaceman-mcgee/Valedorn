@@ -4,9 +4,23 @@ extends CanvasLayer
 @onready var level_label: Label = $HUDRoot/LevelLabel
 
 var progression: Node
+var energy_source: ValEnergy
+var energy_bar: ProgressBar
+var health_bar: ProgressBar
+var energy_flash := 0.0
 
 func bind_player(player: Node2D) -> void:
 	actor = player
+	if is_instance_valid(energy_source):
+		energy_source.changed.disconnect(_energy_changed)
+		energy_source.rejected.disconnect(_energy_rejected)
+		energy_source.restored.disconnect(_energy_restored)
+	energy_source = player.get_node_or_null("Energy") as ValEnergy
+	if energy_source != null and is_instance_valid(energy_bar):
+		energy_source.changed.connect(_energy_changed)
+		energy_source.rejected.connect(_energy_rejected)
+		energy_source.restored.connect(_energy_restored)
+		_energy_changed(energy_source.current, energy_source.maximum)
 	if is_instance_valid(progression):
 		progression.disconnect(_xp_signal(progression), _on_xp_changed)
 		progression.disconnect("level_changed", _on_level_changed)
@@ -40,6 +54,11 @@ func _ready() -> void:
 	wallet_row.position = Vector2(16, 453)
 	add_child(wallet_row)
 	wallet_row.bind(GameState.loot_inventory, 20)
+	health_bar = _resource_bar(Vector2(440, 453), Color("#d8565f"))
+	energy_bar = _resource_bar(Vector2(590, 453), Color("#f0cb54"))
+	exp_bar.add_theme_stylebox_override("fill", _fill(Color("#74bd72")))
+	_hud_label(Vector2(420, 448)).text = "♥"
+	_hud_label(Vector2(570, 448)).text = "ϟ"
 	stats = _hud_label(Vector2(16, 410))
 	fortune_label = _hud_label(Vector2(16, 432))
 	tracked = _hud_label(Vector2(700, 36))
@@ -47,6 +66,34 @@ func _ready() -> void:
 	add_child(preload("res://ui/HUD/session_menus.gd").new())
 	GameState.game_event.connect(_on_game_event)
 	_refresh_quest()
+
+func _fill(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	return style
+
+func _resource_bar(at: Vector2, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.position = at
+	bar.size = Vector2(128, 12)
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("fill", _fill(color))
+	bar.add_theme_stylebox_override("background", _fill(Color("#342f3b")))
+	add_child(bar)
+	return bar
+
+func _energy_changed(value: float, limit: float) -> void:
+	energy_bar.max_value = maxf(1.0, limit)
+	energy_bar.value = value
+
+func _energy_rejected() -> void:
+	energy_bar.modulate = Color("#ff9a89")
+	energy_flash = 0.23
+
+func _energy_restored(_amount: float) -> void:
+	energy_bar.modulate = Color("#fffbd1") * 1.25
+	energy_flash = 0.3
 
 func _hud_label(location: Vector2) -> Label:
 	var label := Label.new()
@@ -59,6 +106,10 @@ func _hud_label(location: Vector2) -> Label:
 	return label
 
 func _process(delta: float) -> void:
+	if energy_flash > 0.0:
+		energy_flash -= delta
+		if energy_flash <= 0.0:
+			energy_bar.modulate = Color.WHITE
 	notice_timeout -= delta
 	if notice_timeout <= 0:
 		notice.text = ""
@@ -67,6 +118,8 @@ func _process(delta: float) -> void:
 		return
 	hud_update = 0.15
 	var health_cap: float = actor.get("max_health") if "max_health" in actor else actor.get("maximum_health")
+	health_bar.max_value = health_cap
+	health_bar.value = actor.get("health")
 	var energy_node := actor.get_node_or_null("Energy")
 	var energy: float = energy_node.current if energy_node != null else actor.get("energy")
 	var energy_cap: float = energy_node.maximum if energy_node != null else actor.get("max_energy")

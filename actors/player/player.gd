@@ -42,6 +42,8 @@ var attack_queued := false
 # HEAVY ATTACK
 
 @export var heavy_modifiers: ValAttackModifiers = preload("res://data/combat/warrior_heavy.tres")
+var guard := ValShieldGuard.new()
+var parry_audio: AudioStreamPlayer2D
 var committed_heavy: ValAttackModifiers
 var heavy_momentum_elapsed := 0.0
 var heavy_momentum_distance := 0.0
@@ -79,19 +81,21 @@ var spawn_position := Vector2.ZERO
 # ENERGY SYSTEM
 # -------------------------
 
-@export var max_energy: float = 100.0
-@export var energy_regen: float = 12.0
+@onready var energy_meter: ValEnergy = $Energy
+@export var light_costs := Vector3(4, 4, 6)
+@export var heavy_windup_cost := 7.0
+@export var heavy_charge_cost := 14.0
+var energy: float:
+	get: return energy_meter.current
+	set(value): energy_meter.current = value
+var max_energy: float:
+	get: return energy_meter.maximum
 
-var energy: float = 100.0
-
-@export var energy_regen_delay: float = 0.65
-
-var energy_regen_timer: float = 0.0
 # -------------------------
 # WHIRLWIND SLASH
 # -------------------------
 
-@export var whirlwind_cost: float = 35.0
+@export var whirlwind_cost: float = 28.0
 @export var whirlwind_damage: int = 30
 @export var whirlwind_duration: float = 0.55
 
@@ -111,6 +115,15 @@ var facing_direction := "down"
 var hurt_animation_timer := 0.0
 
 func _ready() -> void:
+	var shield_visual := preload("res://combat/shield_visual.gd").new()
+	shield_visual.guard = guard
+	shield_visual.z_index = 3
+	add_child(shield_visual)
+	guard.parried.connect(_on_parried)
+	parry_audio = AudioStreamPlayer2D.new()
+	parry_audio.stream = preload("res://assets/audio/parry_placeholder.wav")
+	parry_audio.bus = &"Effects"
+	add_child(parry_audio)
 	# Detect enemy hurtboxes on physics layer 2.
 	sword_hitbox.collision_layer = 0
 	sword_hitbox.collision_mask = 2
@@ -156,22 +169,6 @@ func _physics_process(delta: float) -> void:
 	hurt_animation_timer - delta
 )
 
-# Count down regeneration delay.
-	energy_regen_timer = maxf(
-   	0.0,
-	energy_regen_timer - delta
-)
-
-# Recover Energy when not performing Whirlwind.
-	if not whirlwind_active and energy_regen_timer <= 0.0:
-		energy = minf(
-		max_energy,
-		energy + energy_regen * delta
-	)
-
-
-	
-	
 	if not attacking:
 		combo_timer = maxf(0.0, combo_timer - delta)
 		if combo_timer <= 0.0:
@@ -190,6 +187,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dodge") and cooldown_timer <= 0.0:
 		_cancel_attack()
 		_cancel_heavy_attack()
+		guard.lower()
 		_stop_whirlwind()
 		dodge_timer = dodge_duration
 		cooldown_timer = dodge_cooldown
@@ -211,12 +209,12 @@ func _physics_process(delta: float) -> void:
 		_try_whirlwind()
 
 	heavy_recovery_left = maxf(0.0, heavy_recovery_left - delta)
-	_update_heavy_attack(delta)
+	_update_secondary(delta, Input.is_action_just_pressed("heavy_attack"), Input.is_action_pressed("heavy_attack"))
 
 
 	# SWORD ATTACK
 	if Input.is_action_just_pressed("attack") and dodge_timer <= 0.0 and not whirlwind_active and not heavy_charging \
-and not heavy_swinging and heavy_recovery_left <= 0.0:
+and not heavy_swinging and heavy_recovery_left <= 0.0 and not guard.raised():
 		if attacking:
 			attack_queued = true
 		else:
@@ -231,6 +229,8 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 	if dodge_timer > 0.0:
 		velocity = dodge_direction * dodge_speed
 
+	elif guard.raised():
+		velocity = move_dir * move_speed * guard.rules.move_multiplier
 	elif heavy_charging:
 		velocity = move_dir * move_speed * heavy_modifiers.charge_move_multiplier
 
@@ -259,6 +259,7 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 	1200.0 * delta
 )
 
+	energy_meter.advance(delta, heavy_charging or heavy_swinging or whirlwind_active or guard.raised())
 	move_and_slide()
 	if heavy_swinging:
 		heavy_actual_displacement = global_position.distance_to(heavy_release_origin)
@@ -272,10 +273,13 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 # -------------------------
 
 func _start_attack() -> void:
-	if combo_timer > 0.0 and combo_step < 3:
-		combo_step += 1
-	else:
-		combo_step = 1
+	if attacking or guard.raised():
+		return
+	var next := combo_step + 1 if combo_timer > 0.0 and combo_step < 3 else 1
+	attack_queued = false
+	if not energy_meter.try_spend(light_costs[next - 1]):
+		return
+	combo_step = next
 
 	attacking = true
 	attack_queued = false
@@ -525,9 +529,11 @@ func _draw() -> void:
 
 func take_damage(
 	amount: int,
-	attack_direction: Vector2
+	attack_direction: Vector2,
+	guarded := false
 ) -> void:
 
+	energy_meter.note_combat()
 	# Ignore attacks during invulnerability.
 	if invulnerability_timer > 0.0:
 		return
@@ -543,7 +549,8 @@ func take_damage(
 		if health > 0:
 			GameState.autosave()
 	invulnerability_timer = 0.8
-	if not withstand:
+	if not withstand and not guarded:
+		guard.lower()
 		hurt_animation_timer = hurt_animation_duration
 		_cancel_attack()
 		_cancel_heavy_attack()
@@ -553,6 +560,7 @@ func take_damage(
 	print("Player HP: ", health, "/", max_health)
 
 	if health <= 0:
+		guard.lower()
 		_stop_whirlwind()
 		if GameState.active_player == self:
 			GameState.game_event.emit("death", {})
@@ -566,6 +574,23 @@ func take_damage(
 			GameState.game_event.emit("respawn", {})
 
 	queue_redraw()
+
+func receive_combat_hit(hit: ValIncomingHit) -> void:
+	if hit.consumed or hit.amount <= 0 or hit.source == self:
+		return
+	hit.consumed = true
+	energy_meter.note_combat()
+	if invulnerability_timer > 0.0:
+		return
+	var damage := guard.mitigate(hit, energy_meter)
+	if damage > 0:
+		take_damage(damage, hit.direction, damage < hit.amount)
+
+func _on_parried(hit: ValIncomingHit) -> void:
+	parry_audio.play()
+	if hit.source.has_method("on_parried"):
+		hit.source.on_parried(guard.rules.attacker_stagger)
+	GameState.game_event.emit("parry", {"attack": hit.get_instance_id(), "damage": hit.amount})
 
 func _update_slash_trail(progress: float) -> void:
 	var start_angle := -70.0
@@ -612,21 +637,20 @@ func _update_slash_trail(progress: float) -> void:
 
 
 func _try_whirlwind() -> void:
-	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0:
+	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0 or guard.raised():
 		return
 	# Prevent casting during cooldown or without Energy.
 	if whirlwind_active:
 		return
 
 
-	if energy < whirlwind_cost:
+	if not energy_meter.try_spend(whirlwind_cost):
 		return
 
 	# Interrupt the current sword combo.
 	_cancel_attack()
 
 	# Spend Energy and start the ability.
-	energy -= whirlwind_cost
 
 	whirlwind_active = true
 	whirlwind_time_left = whirlwind_duration
@@ -677,7 +701,7 @@ func _stop_whirlwind() -> void:
 	whirlwind_hits.clear()
 
 	# Wait before Energy begins regenerating.
-	energy_regen_timer = energy_regen_delay
+	energy_meter.regen_delay_remaining = energy_meter.regeneration_delay
 
 
 
@@ -810,6 +834,20 @@ func _play_first_available(candidates: Array[String]) -> void:
 		return
 
 
+func select_combat_profile(profile: ValAttackModifiers) -> void:
+	_cancel_attack()
+	_cancel_heavy_attack()
+	_stop_whirlwind()
+	guard.lower()
+	heavy_modifiers = profile
+
+func _update_secondary(delta: float, pressed: bool, held: bool) -> void:
+	guard.advance(delta, held, aim_direction, energy_meter)
+	if heavy_modifiers.shield == null:
+		_update_heavy_attack(delta)
+	elif pressed and not (attacking or whirlwind_active or dodge_timer > 0.0):
+		guard.raise_shield(heavy_modifiers.shield, energy_meter, aim_direction)
+
 func _update_heavy_attack(delta: float) -> void:
 
 	# Swing is already in progress.
@@ -842,10 +880,7 @@ func _update_heavy_attack(delta: float) -> void:
 
 	# Charge while holding right-click.
 	if heavy_charging:
-		heavy_charge_elapsed = minf(
-			heavy_full_charge,
-			heavy_charge_elapsed + delta
-		)
+		heavy_charge_elapsed = energy_meter.charge_step(heavy_charge_elapsed, heavy_full_charge, heavy_charge_cost, delta)
 
 		if Input.is_action_just_released("heavy_attack"):
 			_release_heavy_attack(aim_direction)
@@ -857,6 +892,8 @@ func _update_heavy_attack(delta: float) -> void:
 		if attacking or whirlwind_active or dodge_timer > 0.0 or heavy_recovery_left > 0.0:
 			return
 
+		if not energy_meter.try_spend(heavy_windup_cost):
+			return
 		heavy_charging = true
 		heavy_charge_elapsed = 0.0
 

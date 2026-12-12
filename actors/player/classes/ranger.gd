@@ -2,6 +2,7 @@ extends "res://actors/player/classes/base_class.gd"
 ## Quick Shot / Charged Shot / Multishot.
 ## Tune these exports in Player -> AbilityHost -> Ranger.
 
+@export var quickshot_energy_cost := 3.0
 @export var quickshot_interval: float = 0.21
 @export var quickshot_damage: int = 8
 @export var arrow_speed: float = 530.0
@@ -13,10 +14,12 @@ extends "res://actors/player/classes/base_class.gd"
 
 @export_range(0.0, 80.0, 1.0) var multishot_spread_degrees: float = 25.0
 @export var multishot_damage_per_arrow: int = 8
-@export var multishot_energy_cost: float = 28.0
+@export var multishot_energy_cost: float = 21.0
 
 func basic_held() -> void:
     if charging or basic_interval_remaining > 0.0:
+        return
+    if not energy.try_spend(quickshot_energy_cost):
         return
     _fire_projectile(aim(), quickshot_damage, "arrow", arrow_speed)
     basic_interval_remaining = quickshot_interval
