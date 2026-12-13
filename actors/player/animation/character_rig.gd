@@ -4,13 +4,13 @@ extends Node2D
 signal visual_event(event: StringName)
 
 const PROFILE: ValAttachmentProfile = preload("res://data/animation/placeholder_attachments.tres")
-const ACTION_FRAMES = preload("res://data/animation/placeholder_actions.tres")
 const DIRECTIONS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 const MIRROR := {"w": "e", "nw": "ne", "sw": "se"}
 const LAYERS := ["skin", "pants", "boots", "upper", "hair", "headgear", "accessories"]
 
 @export var attachments: ValAttachmentProfile = PROFILE
-@export var action_frames: SpriteFrames = ACTION_FRAMES
+## Optional authored body animations. With no sheet, keep the regular directional body.
+@export var action_frames: SpriteFrames
 @export var action_body_offset := Vector2(0, -16)
 ## Optional SpriteFrames per layer. Keys match LAYERS.
 @export var layer_frames: Dictionary
@@ -111,8 +111,8 @@ func action(family: String, aim: Vector2, progress: float, world_angle: float = 
 		family = equipment.family
 	var direction := direction_name(aim)
 	var pose := attachments.sample(family, direction, progress)
-	var result := resolve(action_frames, family, direction)
-	if pose.is_empty() or result.is_empty():
+	var result := resolve(action_frames, family, direction) if action_frames != null else {}
+	if pose.is_empty():
 		reset()
 		return
 	if current_family.is_empty():
@@ -122,14 +122,24 @@ func action(family: String, aim: Vector2, progress: float, world_angle: float = 
 		original_frame = body.frame
 		original_progress = body.frame_progress
 		original_playing = body.is_playing()
+	if not result.is_empty():
 		body.sprite_frames = action_frames
 		body.pause()
 		body.offset = action_body_offset
-	var clip: StringName = result.clip
-	body.animation = clip
-	body.flip_h = result.flip
-	var count := action_frames.get_frame_count(clip)
-	body.set_frame_and_progress(mini(floori(clampf(progress, 0.0, 0.99999) * count), count - 1), 0.0)
+		var clip: StringName = result.clip
+		body.animation = clip
+		body.flip_h = result.flip
+		var count := action_frames.get_frame_count(clip)
+		body.set_frame_and_progress(mini(floori(clampf(progress, 0.0, 0.99999) * count), count - 1), 0.0)
+	elif original_frames != null:
+		body.sprite_frames = original_frames
+		body.offset = original_offset
+		var idle := resolve(original_frames, "idle", direction)
+		if not idle.is_empty():
+			body.pause()
+			body.animation = idle.clip
+			body.flip_h = idle.flip
+			body.set_frame_and_progress(0, 0.0)
 	current_direction = direction
 	active_pose = pose
 	var art := visual_variant if visual_variant != null else equipment

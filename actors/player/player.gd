@@ -75,6 +75,7 @@ var hit_this_swing: Dictionary = {}
 var status_visuals := ValStatusVisuals.new()
 var foundry_slash := false
 var foundry_whirlwind: AnimatedSprite2D
+var whirlwind_facing := Vector2.DOWN
 var slash_trail: Line2D
 # PLAYER HEALTH
 @export var max_health: int = 100
@@ -115,7 +116,7 @@ var whirlwind_hits: Dictionary = {}
 # ANIMATION STATE
 # -------------------------
 
-var facing_direction := "down"
+var facing_direction := "s"
 
 @export var hurt_animation_duration: float = 0.20
 
@@ -216,7 +217,7 @@ func _physics_process(delta: float) -> void:
 
 	# WHIRLWIND SLASH
 	if Input.is_action_just_pressed("whirlwind") and dodge_timer <= 0.0:
-		_try_whirlwind()
+		_try_whirlwind(move_dir)
 
 	heavy_recovery_left = maxf(0.0, heavy_recovery_left - delta)
 	_update_secondary(delta, Input.is_action_just_pressed("heavy_attack"), Input.is_action_pressed("heavy_attack"))
@@ -659,7 +660,7 @@ func _update_slash_trail(progress: float) -> void:
 	slash_trail.visible = not foundry_slash and progress > 0.12 and progress < 0.95
 
 
-func _try_whirlwind() -> void:
+func _try_whirlwind(move_dir := Vector2.ZERO) -> void:
 	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0 or guard.raised():
 		return
 	# Prevent casting during cooldown or without Energy.
@@ -678,7 +679,23 @@ func _try_whirlwind() -> void:
 	skill_effects.begin_attack()
 	whirlwind_active = true
 	whirlwind_time_left = whirlwind_duration
-	foundry_whirlwind = ValFoundry.play(self, "melee/spin-slash", Vector2.ZERO, 0.95, 0.0, true, true)
+	var facing := _get_direction_name(move_dir)
+	var facing_index := ValCharacterRig.DIRECTIONS.find(facing)
+	whirlwind_facing = Vector2.from_angle(facing_index * PI / 4.0) if facing_index >= 0 else Vector2.DOWN
+	# The atlas is authored facing south. Reflect north across the horizontal axis.
+	var north := facing == "n"
+	var west := facing in ["sw", "w", "nw"]
+	var rotation_from_south := 0.0 if north else whirlwind_facing.angle() - PI / 2.0
+	foundry_whirlwind = ValFoundry.play(self, "melee/spin-slash", Vector2.ZERO, 0.95, rotation_from_south, true, true)
+	if foundry_whirlwind != null:
+		foundry_whirlwind.flip_h = west
+		foundry_whirlwind.flip_v = north
+		# A flipped atlas rectangle must keep its authored pivot at the player.
+		var frame_size := foundry_whirlwind.sprite_frames.get_frame_texture(&"default", 0).get_size()
+		if west:
+			foundry_whirlwind.offset.x = -frame_size.x - foundry_whirlwind.offset.x
+		if north:
+			foundry_whirlwind.offset.y = -frame_size.y - foundry_whirlwind.offset.y
 
 	# Allow each enemy to be hit once.
 	whirlwind_hits.clear()
@@ -766,8 +783,8 @@ func _present_weapon_action() -> bool:
 		rig.reset()
 	elif whirlwind_active:
 		var progress := 1.0 - whirlwind_time_left / whirlwind_duration
-		var angle := aim_direction.angle() + progress * TAU
-		rig.action("spin", Vector2.from_angle(angle), progress, angle)
+		var angle := whirlwind_facing.angle() + progress * TAU
+		rig.action("spin", whirlwind_facing, progress, angle)
 		return true
 	elif heavy_swinging:
 		rig.action("heavy", Vector2.from_angle(heavy_aim_angle), heavy_swing_elapsed / heavy_swing_duration, sword_pivot.rotation)

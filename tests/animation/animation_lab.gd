@@ -119,7 +119,8 @@ func _button(row: HBoxContainer, title: String, handler: Callable) -> void:
 func _frame_count() -> int:
 	var frames := rig.original_frames if family.selected >= 8 else rig.action_frames
 	if frames == null:
-		return 1
+		var last_pose := rig.attachments.sample(FAMILIES[family.selected], ValCharacterRig.DIRECTIONS[facing.selected], 1.0)
+		return int(last_pose.get("index", 0)) + 1
 	var result := ValCharacterRig.resolve(frames, FAMILIES[family.selected], ValCharacterRig.DIRECTIONS[facing.selected])
 	return frames.get_frame_count(result.clip) if not result.is_empty() else 1
 

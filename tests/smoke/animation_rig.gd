@@ -28,11 +28,12 @@ func run() -> void:
 		return
 	inventory.equip("thorn_axe", "Warrior")
 	rig.action("swing", Vector2.LEFT, 0.5, PI - 0.3, true)
-	if rig.held.texture == sword_tex or rig.body.animation != clip or hitbox.transform != original_transform:
-		fail("Sword swap changed the body clip or hitbox, or kept the old texture")
+	if rig.held.texture == sword_tex or clip != &"idle_e" or rig.body.animation != &"idle_w" \
+			or rig.body.sprite_frames != legacy or hitbox.transform != original_transform:
+		fail("Sword swap lost the directional player body, changed the hitbox, or kept the old texture")
 		return
-	if rig.held.position != Vector2(-hand.x, hand.y) or not rig.body.flip_h or not rig.overlays.hair.flip_h:
-		fail("Westward mirroring did not mirror the hand and body layers")
+	if rig.held.position != Vector2(-hand.x, hand.y):
+		fail("Westward mirroring did not mirror the weapon attachment")
 		return
 	player._start_attack()
 	player._cancel_attack()
@@ -49,6 +50,21 @@ func run() -> void:
 		fail("Character creation data did not reach the visual rig")
 		return
 
+	for direction in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT,
+			Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		player.energy_meter.current = player.energy_meter.maximum
+		player._try_whirlwind(direction)
+		player._present_weapon_action()
+		var effect: AnimatedSprite2D = player.foundry_whirlwind
+		var north: bool = direction == Vector2.UP
+		var forward := Vector2.UP if north else Vector2.DOWN
+		if effect == null or effect.flip_v != north or effect.flip_h != (direction.x < 0.0) \
+				or not forward.rotated(effect.rotation).is_equal_approx(direction.normalized()) \
+				or rig.body.sprite_frames != legacy:
+			fail("Whirlwind did not follow facing %s with the regular character art" % direction)
+			return
+		player._stop_whirlwind()
+		rig.reset()
 	var entry := player.get_parent()
 	for player_class in ["Ranger", "Magister", "Hierophant"]:
 		entry.spawn_class(player_class)
@@ -57,8 +73,8 @@ func run() -> void:
 		var class_rig := actor.get_node("Visuals/CharacterRig")
 		actor.show_release(&"spell_release")
 		actor._present_action(0.01, Vector2.ZERO)
-		if class_rig.current_family.is_empty():
-			fail("Class release did not drive its visual family")
+		if class_rig.current_family.is_empty() or class_rig.body.sprite_frames != legacy:
+			fail("Class release lost its attachment family or regular sprite")
 			return
 		actor.dodge_remaining = 0.1
 		actor._present_action(0.01, Vector2.ZERO)
@@ -77,7 +93,7 @@ func run() -> void:
 	if lab.rig.current_family != "tool" or not lab.rig.held.visible:
 		fail("Mining tool preview did not use the shared pose")
 		return
-	print("PASS animation: equipment swap, body/layer mirroring, cancellation, four classes and tool preview")
+	print("PASS animation: equipment swap, original body, eight Whirlwind directions, cancellation, four classes and tool preview")
 	quit()
 
 func fail(reason: String) -> void:
