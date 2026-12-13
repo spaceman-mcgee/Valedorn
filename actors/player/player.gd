@@ -272,6 +272,7 @@ and not heavy_swinging and heavy_recovery_left <= 0.0 and not guard.raised():
 )
 
 	status_visuals.sync(self, "haste", skill_effects.haste > 0.0)
+	status_visuals.sync(self, "perpetual_motion", skill_effects.perpetual > 0.0)
 	energy_meter.advance(delta, heavy_charging or heavy_swinging or whirlwind_active or guard.raised(),
 		skill_effects.value("perpetual_regen") if skill_effects.perpetual > 0.0 else 0.0)
 	move_and_slide()
@@ -393,6 +394,7 @@ func _check_sword_hits() -> void:
 
 		var enemy := _record_skill_hit(target)
 		damage = skill_effects.damage(damage + GameState.damage_bonus(), true, enemy != null)
+		_show_critical(enemy)
 		target.take_damage(damage)
 		if enemy != null and is_instance_valid(enemy) and skill_effects.value("light_stagger") > 0.0 \
 				and enemy.has_method("apply_heavy_reaction"):
@@ -405,6 +407,7 @@ func _finish_attack() -> void:
 		skill_combat_event.emit("attack_missed", energy_meter.action_id)
 	elif combo_step == 3:
 		skill_combat_event.emit("combo_completed", energy_meter.action_id)
+		ValFoundry.play(self, "ui/combo-flash", Vector2(0, -18), 0.60, 0.0, false, true)
 	rig.notify(&"combo_available")
 	rig.notify(&"animation_complete")
 	attacking = false
@@ -706,7 +709,9 @@ func _update_whirlwind(delta: float) -> void:
 
 		# Use our existing damage system.
 		var enemy := _record_skill_hit(target_area)
-		target_area.take_damage(skill_effects.damage(whirlwind_damage + GameState.damage_bonus(), false, enemy != null))
+		var damage := skill_effects.damage(whirlwind_damage + GameState.damage_bonus(), false, enemy != null)
+		_show_critical(enemy)
+		target_area.take_damage(damage)
 
 	if whirlwind_time_left <= 0.0:
 		_stop_whirlwind()
@@ -899,6 +904,10 @@ func apply_specialization(data: ValSpecialization, modifiers: Dictionary) -> voi
 		shield.parry_window += skill_effects.value("parry_window")
 		shield.parry_reward += skill_effects.value("parry_energy")
 
+func _show_critical(enemy: Node) -> void:
+	if skill_effects.last_critical and enemy is Node2D:
+		ValFoundry.play(get_parent(), "impacts/crit-hit", enemy.global_position, 0.72)
+
 func _record_skill_hit(area: Node) -> Node:
 	var enemy := ValWarriorEffects.hostile(area)
 	if enemy != null:
@@ -998,7 +1007,8 @@ func _release_heavy_attack(direction: Vector2) -> void:
 	heavy_momentum_distance = committed_heavy.displacement(heavy_charge_ratio)
 	heavy_release_origin = global_position
 	if not GameState.preferences.values.reduced_effects:
-		ValFoundry.play(get_parent(), "smoke/dash-dust", global_position, 0.55, direction.angle())
+		var effect := "movement/speed-lines" if specialization_id == "warrior_blade_dancer" else "smoke/dash-dust"
+		ValFoundry.play(get_parent(), effect, global_position, 0.55, direction.angle())
 	heavy_actual_displacement = 0.0
 	heavy_damage_amount = roundi(lerpf(16.0, 32.0, heavy_charge_ratio) * committed_heavy.damage_multiplier)
 	heavy_aim_angle = direction.angle()
@@ -1030,6 +1040,7 @@ func _check_heavy_hits() -> void:
 		heavy_hits[target_id] = true
 		var enemy := _record_skill_hit(target_area)
 		var damage := skill_effects.damage(heavy_damage_amount + GameState.damage_bonus(), false, enemy != null)
+		_show_critical(enemy)
 		if committed_heavy != null and target_area.has_method("take_heavy_damage"):
 			target_area.take_heavy_damage(damage, Vector2.from_angle(heavy_aim_angle),
 				committed_heavy.enemy_knockback, committed_heavy.enemy_stagger)

@@ -32,12 +32,12 @@ The animation never creates hitboxes, spends Energy or awards loot. Existing att
 
 | Gameplay | Live Foundry hooks |
 |---|---|
-| Warrior | Directional light and Blade Dancer slashes, charged sweep and glint, lunge dust, Whirlwind, dodge, perfect-dodge cue and Bastion raise, block, parry and guard break |
+| Warrior | Directional light and Blade Dancer slashes, charged sweep and glint, lunge dust, Whirlwind, dodge, perfect-dodge cue, confirmed combo and critical feedback, Blade Dancer speed lines and Bastion raise, block, parry and guard break |
 | Ranger | Arrow flight and impact, charged-shot glint and release burst, Multishot using the same arrow assets |
 | Magister | Bolt and fireball flight and impact, Arcane Cast, steerable beam and Fire Cast |
 | Hierophant | Cursor-targeted Ghost Wisp and Shadow Burst, charge-bound Regeneration Aura, Holy Heal and seven independently drawn tendrils driven by a single gameplay ability |
 | World | Existing impact numbers with Hit Spark, chicken Death Poof, opened chests, coin and gem pickup, rare Fateknot beam, level-up and Greenfold checkpoint |
-| Status and ambience | Blade Dancer Haste follows its timer. `ValStatusVisuals.EFFECTS` reserves other authored states for matching mechanics. Training demonstrates ambient and ritual placements. |
+| Status and ambience | Blade Dancer Haste and Perpetual Motion visuals follow their timers. `ValStatusVisuals.EFFECTS` reserves other authored states for matching mechanics. Training demonstrates ambient and ritual placements. |
 
 For a standalone environmental or ritual placement, attach `combat/vfx/emitter.gd` to a Node2D. Its Inspector properties are **Effect Id**, **Density**, **Spawn Radius**, **Playback Speed**, **Effect Scale**, and **Enabled**. Parent it under the region or chunk that owns it so it is freed when that area unloads.
 

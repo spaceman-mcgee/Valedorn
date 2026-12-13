@@ -10,6 +10,7 @@ var opening := 0.0
 var counter := 0.0
 var attack_landed := false
 var combo_hits := 0
+var last_critical := false
 
 func value(id: String) -> float:
 	return values.get(id, 0.0)
@@ -80,7 +81,8 @@ func damage(base: int, light: bool, eligible: bool) -> int:
 	if eligible and light and counter > 0.0:
 		multiplier += value("parry_attack")
 		counter = 0.0
-	if eligible and value("crit_chance") > 0.0 and randf() < value("crit_chance"):
+	last_critical = eligible and value("crit_chance") > 0.0 and randf() < value("crit_chance")
+	if last_critical:
 		multiplier *= 1.5
 	return roundi(base * multiplier)
 

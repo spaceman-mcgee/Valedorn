@@ -7,7 +7,7 @@ const EFFECTS := {
 	"shocked": "status/electrified", "silenced": "status/silenced", "marked": "status/target-mark",
 	"regeneration": "holy/regen-aura", "haste": "status/haste", "fortified": "holy/shield-bubble",
 	"blessed": "status/blessed", "cursed": "shadow/curse", "misfortune": "shadow/doom-mark",
-	"fortunate": "emotes/happy-sparkles"
+	"fortunate": "emotes/happy-sparkles", "perpetual_motion": "movement/speed-lines"
 }
 var visuals := {}
 
