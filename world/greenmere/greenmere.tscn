@@ -87,7 +87,7 @@ rows = Array[Rect2]([Rect2(-384, -224, 768, 32), Rect2(-384, -224, 32, 464), Rec
 [node name="HUD" parent="." instance=ExtResource("3")]
 
 [node name="Notice" type="Label" parent="HUD"]
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 12.0
 mouse_filter = 2
 

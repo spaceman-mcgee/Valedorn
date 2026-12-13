@@ -24,7 +24,7 @@ position = Vector2(480, 270)
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=514955237]
 
 [node name="WorldLabel" type="Label" parent="CanvasLayer" unique_id=176379731]
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 12.0
 offset_right = 470.0
 offset_bottom = 40.0
@@ -78,6 +78,6 @@ text = "E Supplies"
 mouse_filter = 2
 
 [node name="OpeningHelp" type="Label" parent="CanvasLayer"]
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 42.0
 mouse_filter = 2

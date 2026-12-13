@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal defeated
+signal health_changed(value: int)
 
 # First Valedorn Hobgoblin: chase, directional attack, stagger, HP, respawn.
 
@@ -24,7 +25,7 @@ enum State { IDLE, CHASE, WINDUP, RECOVERY, STAGGER, DEAD }
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 @onready var hurt_collision: CollisionShape2D = $Hurtbox/CollisionShape2D
-@onready var health_bar: ProgressBar = $HealthBar
+@onready var health_bar: ValResourceBar = $HealthBar
 
 var health: int = 70
 var state: State = State.IDLE
@@ -52,12 +53,8 @@ func _ready() -> void:
 	hurtbox.collision_mask = 0
 	hurtbox.monitorable = true
 
-	health_bar.show_percentage = false
-	health_bar.max_value = max_health
-	health_bar.value = health
-	health_bar.position = Vector2(-22.0, -42.0)
-	health_bar.size = Vector2(44.0, 7.0)
-	health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 
 
 func _physics_process(delta: float) -> void:
@@ -161,7 +158,8 @@ func take_damage(amount: int) -> void:
 
 	var damage_dealt := mini(amount, health)
 	health -= damage_dealt
-	health_bar.value = health
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 	flash_timer = 0.13
 
 	if is_instance_valid(target):
@@ -220,7 +218,8 @@ func _respawn() -> void:
 	remove_meta("xp_awarded")
 	remove_meta("mastery_credit")
 	health = max_health
-	health_bar.value = health
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 	global_position = home_position
 	knockback_velocity = Vector2.ZERO
 	velocity = Vector2.ZERO

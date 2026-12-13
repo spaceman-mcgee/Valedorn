@@ -29,7 +29,7 @@ mouse_filter = 2
 [node name="HUD" parent="." instance=ExtResource("4")]
 
 [node name="Instructions" type="Label" parent="HUD"]
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 12.0
 text = "Loose Ends, Greenmere · E Fateweaver · I Inventory · Esc Arena"
 mouse_filter = 2
