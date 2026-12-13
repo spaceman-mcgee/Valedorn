@@ -50,18 +50,18 @@ func run() -> void:
 		fail("Character creation data did not reach the visual rig")
 		return
 
-	for direction in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT,
-			Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for sample in [[Vector2.DOWN, false], [Vector2.RIGHT, false], [Vector2.LEFT, false],
+			[Vector2.UP, true], [Vector2.RIGHT, true], [Vector2.LEFT, true],
+			[Vector2(1, -1), true], [Vector2(-1, -1), true],
+			[Vector2(1, 1), false], [Vector2(-1, 1), false]]:
+		var direction: Vector2 = sample[0]
 		player.energy_meter.current = player.energy_meter.maximum
 		player._try_whirlwind(direction)
 		player._present_weapon_action()
 		var effect: AnimatedSprite2D = player.foundry_whirlwind
-		var north: bool = direction == Vector2.UP
-		var forward := Vector2.UP if north else Vector2.DOWN
-		if effect == null or effect.flip_v != north or effect.flip_h != (direction.x < 0.0) \
-				or not forward.rotated(effect.rotation).is_equal_approx(direction.normalized()) \
-				or rig.body.sprite_frames != legacy:
-			fail("Whirlwind did not follow facing %s with the regular character art" % direction)
+		if effect == null or effect.flip_v != sample[1] or effect.flip_h \
+				or not is_zero_approx(effect.rotation) or rig.body.sprite_frames != legacy:
+			fail("Whirlwind did not use the expected unrotated effect for %s" % direction)
 			return
 		player._stop_whirlwind()
 		rig.reset()

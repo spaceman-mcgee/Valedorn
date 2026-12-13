@@ -116,7 +116,14 @@ var whirlwind_hits: Dictionary = {}
 # ANIMATION STATE
 # -------------------------
 
-var facing_direction := "s"
+var whirlwind_flip_vertical := false
+var facing_direction := "s":
+	set(direction):
+		facing_direction = direction
+		if direction in ["n", "nw", "ne"]:
+			whirlwind_flip_vertical = true
+		elif direction in ["s", "sw", "se"]:
+			whirlwind_flip_vertical = false
 
 @export var hurt_animation_duration: float = 0.20
 
@@ -679,23 +686,15 @@ func _try_whirlwind(move_dir := Vector2.ZERO) -> void:
 	skill_effects.begin_attack()
 	whirlwind_active = true
 	whirlwind_time_left = whirlwind_duration
-	var facing := _get_direction_name(move_dir)
-	var facing_index := ValCharacterRig.DIRECTIONS.find(facing)
+	facing_direction = _get_direction_name(move_dir)
+	var facing_index := ValCharacterRig.DIRECTIONS.find(facing_direction)
 	whirlwind_facing = Vector2.from_angle(facing_index * PI / 4.0) if facing_index >= 0 else Vector2.DOWN
-	# The atlas is authored facing south. Reflect north across the horizontal axis.
-	var north := facing == "n"
-	var west := facing in ["sw", "w", "nw"]
-	var rotation_from_south := 0.0 if north else whirlwind_facing.angle() - PI / 2.0
-	foundry_whirlwind = ValFoundry.play(self, "melee/spin-slash", Vector2.ZERO, 0.95, rotation_from_south, true, true)
-	if foundry_whirlwind != null:
-		foundry_whirlwind.flip_h = west
-		foundry_whirlwind.flip_v = north
-		# A flipped atlas rectangle must keep its authored pivot at the player.
-		var frame_size := foundry_whirlwind.sprite_frames.get_frame_texture(&"default", 0).get_size()
-		if west:
-			foundry_whirlwind.offset.x = -frame_size.x - foundry_whirlwind.offset.x
-		if north:
-			foundry_whirlwind.offset.y = -frame_size.y - foundry_whirlwind.offset.y
+	foundry_whirlwind = ValFoundry.play(self, "melee/spin-slash", Vector2.ZERO, 0.95, 0.0, true, true)
+	if foundry_whirlwind != null and whirlwind_flip_vertical:
+		foundry_whirlwind.flip_v = true
+		# Keep the authored pivot at the player when reflecting the atlas rectangle.
+		var frame_height := foundry_whirlwind.sprite_frames.get_frame_texture(&"default", 0).get_height()
+		foundry_whirlwind.offset.y = -frame_height - foundry_whirlwind.offset.y
 
 	# Allow each enemy to be hit once.
 	whirlwind_hits.clear()
