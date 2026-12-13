@@ -29,7 +29,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_text("White: player · Gold: road · Orange: gates · Green: explored")
 		KEY_Q: GameState.use_tonic()
 		KEY_F12:
-			if OS.is_debug_build():
+			if OS.is_debug_build() and GameState.training_snapshot.is_empty():
 				_debug()
 		_: return
 	get_viewport().set_input_as_handled()
@@ -96,10 +96,12 @@ func _settings() -> void:
 
 func _specializations() -> void:
 	_start("Specializations · K")
-	box.add_child(ValSpecializationMenu.new())
+	var menu := ValSpecializationMenu.new()
+	menu.debug_controls = not GameState.training_snapshot.is_empty()
+	box.add_child(menu)
 
 func open_journal() -> void:
-	if not get_tree().paused:
+	if not get_tree().paused and GameState.training_snapshot.is_empty():
 		_journal()
 
 func _journal() -> void:

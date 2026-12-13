@@ -90,7 +90,7 @@ func run() -> void:
 	await process_frame
 	var effect_found := false
 	for child in coop.get_children():
-		effect_found = effect_found or child.get_script() != null and child.get_script().resource_path.ends_with("/poof.gd")
+		effect_found = effect_found or child.get_meta("foundry_effect", "") == "impacts/death-poof/default/strict"
 	check(effect_found, "Poof spawns on defeat")
 	check(game.wildlife_rewards[id + "/0"].items.size() == 1, "Repeated damage awards one drop")
 	await create_timer(0.45).timeout

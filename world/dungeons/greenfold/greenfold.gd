@@ -108,6 +108,7 @@ func _load_layer(next_layer: int) -> void:
 		if GameState.economy.get("treasure_sources", {}).has(_checkpoint_source()):
 			_open_checkpoint_chest()
 		if GameState.accomplish("checkpoint", "greenfold_%d" % layer, 35):
+			ValFoundry.play(self, "ui/checkpoint-lit", checkpoint_room.global_position + Vector2(160, 160), 0.7)
 			GameState.autosave()
 	_refresh_status()
 
@@ -199,6 +200,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_load_layer(checkpoint_layer)
 		KEY_E:
 			if is_instance_valid(checkpoint_chest) and checkpoint_chest.visible and entry.active_player.global_position.distance_to(checkpoint_chest.global_position) <= EXIT_RANGE:
+				ValFoundry.play(self, "ui/chest-open", checkpoint_chest.global_position, 0.65)
 				_open_checkpoint_chest()
 				return
 			var exit_position := trail_exit.global_position + trail_exit.size / 2.0

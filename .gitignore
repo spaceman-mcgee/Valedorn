@@ -1,1 +1,4 @@
 .godot/
+
+# Foundry sheets are supplied with their export manifests. Godot regenerates import sidecars.
+assets/effects/**/*.png.import

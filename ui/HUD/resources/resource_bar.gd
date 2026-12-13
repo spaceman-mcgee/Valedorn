@@ -10,6 +10,8 @@ extends Control
 ## Pixels trimmed from the top and bottom of the bar region.
 @export var vertical_crop := Vector2i.ZERO
 @export var palette_override: Material
+@export var stretch_to_size := false
+@export var edge_width := 0.0
 
 var frame_index := 100
 var sheet: Texture2D
@@ -45,8 +47,11 @@ func _ready() -> void:
 			frame_regions.append(Rect2(region))
 		material = palette_override if palette_override != null else art.bar_material
 	var logical_width := art.frame_size.x if show_icon else art.frame_size.x - art.icon_width
-	custom_minimum_size = Vector2(logical_width, visible_height) * display_scale
-	size = custom_minimum_size
+	if stretch_to_size:
+		resized.connect(queue_redraw)
+	else:
+		custom_minimum_size = Vector2(logical_width, visible_height) * display_scale
+		size = custom_minimum_size
 	draw_offset.x = art.icon_width * display_scale if show_icon else 0.0
 	icon = TextureRect.new()
 	icon.name = "Icon"
@@ -75,8 +80,23 @@ func _draw() -> void:
 	if art == null:
 		return
 	var bar_size := Vector2(art.frame_size.x - art.icon_width, visible_height) * display_scale
+	if stretch_to_size:
+		bar_size = size
 	if sheet != null:
-		draw_texture_rect_region(sheet, Rect2(draw_offset, bar_size), frame_regions[frame_index], Color.WHITE, false, true)
+		var source := frame_regions[frame_index]
+		var edge := minf(edge_width, minf(source.size.x / 3.0, bar_size.x / 3.0))
+		if edge <= 0.0:
+			draw_texture_rect_region(sheet, Rect2(draw_offset, bar_size), source, Color.WHITE, false, true)
+			return
+		var destination_widths := [edge, bar_size.x - 2.0 * edge, edge]
+		var source_widths := [edge, source.size.x - 2.0 * edge, edge]
+		var destination := Rect2(draw_offset, bar_size)
+		for index in 3:
+			source.size.x = source_widths[index]
+			destination.size.x = destination_widths[index]
+			draw_texture_rect_region(sheet, destination, source, Color.WHITE, false, true)
+			source.position.x += source.size.x
+			destination.position.x += destination.size.x
 	else:
 		var height := minf(bar_size.y, 12.0 if show_icon else 5.0)
 		var origin := draw_offset + Vector2(0, (bar_size.y - height) * 0.5)

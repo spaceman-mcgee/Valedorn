@@ -45,6 +45,11 @@ func _process(delta: float) -> void:
 	elif not landed:
 		global_position = target
 		landed = true
+		if item.kind == "knot" and visual >= 2:
+			var rarity: String = item.get("rarity", "rare")
+			var variant := "ui/loot-beam/%s/strict" % rarity
+			var effect := variant if ValFoundry.catalog().has(variant) else "ui/loot-beam"
+			ValFoundry.play(self, effect, Vector2.ZERO, 0.55, 0.0, true, true)
 	queue_redraw()
 
 func try_pickup(player: Node2D, manual_request: bool) -> bool:
@@ -56,6 +61,10 @@ func try_pickup(player: Node2D, manual_request: bool) -> bool:
 	if get_world_2d().direct_space_state.intersect_ray(query).has("collider"):
 		return false
 	if GameState.loot_inventory.add(item):
+		if item.kind in ["gold", "coin"]:
+			ValFoundry.play(get_tree().current_scene, "ui/coin-pickup", global_position, 0.45)
+		elif item.kind == "treasure":
+			ValFoundry.play(get_tree().current_scene, "ui/gem-pickup", global_position, 0.5)
 		GameState.autosave()
 		queue_free()
 		return true

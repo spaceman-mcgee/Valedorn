@@ -16,6 +16,12 @@ extends "res://actors/player/classes/base_class.gd"
 @export var multishot_damage_per_arrow: int = 8
 @export var multishot_energy_cost: float = 21.0
 
+func tick(delta: float) -> void:
+    var was_ready := charge_elapsed >= charge_seconds
+    super.tick(delta)
+    if charging and not was_ready and charge_elapsed >= charge_seconds:
+        ValFoundry.play(actor, "telegraphs/attack-glint", aim() * 12.0, 0.55, aim().angle(), false, true)
+
 func basic_held() -> void:
     if charging or basic_interval_remaining > 0.0:
         return
@@ -34,7 +40,7 @@ func alt_released() -> void:
     var ratio := finish_charge()
     var amount := roundi(lerpf(float(charged_min_damage), float(charged_max_damage), ratio))
     _fire_projectile(aim(), amount, "arrow", arrow_speed * 1.25, Color(1.0, 0.82, 0.36))
-    _flash_world(actor.global_position + aim() * 18.0, 12.0, Color(1.0, 0.85, 0.34), 0.12)
+    _effect("wind/air-burst", actor.global_position + aim() * 18.0, 0.65, aim().angle())
 
 func slot1_pressed() -> void:
     if charging or not slot1_ready() or not energy.try_spend(multishot_energy_cost):

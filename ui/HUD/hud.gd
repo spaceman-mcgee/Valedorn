@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-@onready var exp_bar: ProgressBar = $HUDRoot/ExperienceBar
+@onready var exp_bar: ValResourceBar = $HUDRoot/ExperienceBar
 @onready var level_label: Label = $HUDRoot/LevelLabel
 
 var progression: Node
@@ -46,8 +46,7 @@ func _xp_signal(component: Node) -> StringName:
 	return &"xp_changed" if component.has_signal("xp_changed") else &"experience_changed"
 
 func _on_xp_changed(current: int, required: int) -> void:
-	exp_bar.max_value = required
-	exp_bar.value = current
+	exp_bar.set_resource(current, required)
 
 func _on_level_changed(new_level: int) -> void:
 	level_label.text = "Level %d" % new_level
@@ -69,7 +68,6 @@ func _ready() -> void:
 	health_bar = _resource_bar(health_art, margins, health_icon_offset, Color("#d8565f"), "♥")
 	energy_bar = _resource_bar(energy_art, margins + Vector2(0, health_art.frame_size.y * resource_scale + resource_spacing),
 		energy_icon_offset, Color("#f0cb54"), "ϟ")
-	exp_bar.add_theme_stylebox_override("fill", _fill(Color("#74bd72")))
 	skill_status = _hud_label(margins + Vector2(0, (health_art.frame_size.y + energy_art.frame_size.y) * resource_scale + resource_spacing + 4))
 	stats = _hud_label(Vector2(16, 410))
 	fortune_label = _hud_label(Vector2(16, 432))
@@ -85,11 +83,6 @@ func _ready() -> void:
 	_add_journal()
 	GameState.game_event.connect(_on_game_event)
 	_refresh_quest()
-
-func _fill(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	return style
 
 func _resource_bar(art: ValResourceArt, at: Vector2, offset: Vector2, color: Color, symbol: String) -> ValResourceBar:
 	var bar := ValResourceBar.new()
@@ -154,7 +147,7 @@ func _process(delta: float) -> void:
 		var health_cap: float = actor.get("max_health") if "max_health" in actor else actor.get("maximum_health")
 		health_bar.set_resource(actor.get("health"), health_cap)
 	hud_update -= delta
-	if hud_update > 0 or not is_instance_valid(actor):
+	if hud_update > 0 or not is_instance_valid(actor) or not is_instance_valid(progression):
 		return
 	hud_update = 0.15
 	var tonics := 0
@@ -165,10 +158,11 @@ func _process(delta: float) -> void:
 	skill_status.text = actor.skill_effects.status_text() if "skill_effects" in actor else ""
 	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
 	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
-	level_label.text = "Level %d · %s%s" % [progression.level, GameState.rank_definition().name,
-		"" if barrier.is_empty() else " · " + barrier]
+	level_label.tooltip_text = GameState.rank_definition().name
 	if not barrier.is_empty():
-		exp_bar.value = mini(progression.experience, progression.xp_required())
+		level_label.text = "Level %d · %s" % [progression.level, barrier]
+	else:
+		level_label.text = "Level %d" % progression.level
 
 func _refresh_quest() -> void:
 	tracked.text = GameState.QUEST_BOOK.objective_text(GameState, GameState.tracked_quest)
@@ -188,7 +182,13 @@ func _on_game_event(kind: String, payload: Dictionary) -> void:
 			if GameState.preferences.values.loot_notice:
 				notice.text = "+%d %s" % [payload.amount, payload.name]
 		"xp": notice.text = "+%d XP" % payload.amount
-		"level": notice.text = "Level %d reached" % payload.level
+		"level":
+			notice.text = "Level %d reached" % payload.level
+			if is_instance_valid(actor):
+				ValFoundry.play(actor, "ui/level-up", Vector2(0, -10), 0.65, 0.0, false, true)
+		"training":
+			_refresh_quest()
+			return
 		"rank": notice.text = "Promoted to " + payload.name
 		"reputation": notice.text = "%+d reputation · %s" % [payload.amount, payload.scope.capitalize()]
 		"discover": notice.text = "Discovered " + payload.id.replace("_", " ").capitalize()

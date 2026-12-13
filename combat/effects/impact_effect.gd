@@ -6,6 +6,7 @@ var elapsed := 0.0
 
 var impact_color: Color = Color.YELLOW
 var damage_label: Label
+var spark_replaced := false
 
 
 func _ready() -> void:
@@ -15,6 +16,8 @@ func _ready() -> void:
 
 func begin(amount: int, color: Color = Color.YELLOW) -> void:
 	impact_color = color
+	if not GameState.preferences.values.reduced_effects:
+		spark_replaced = ValFoundry.play(get_parent(), "impacts/hit-spark", global_position, 0.52) != null
 
 	damage_label = Label.new()
 	damage_label.text = str(amount)
@@ -50,7 +53,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if elapsed > 0.16 or GameState.preferences.values.reduced_effects:
+	if elapsed > 0.16 or GameState.preferences.values.reduced_effects or spark_replaced:
 		return
 
 	var fade := 1.0 - elapsed / 0.16

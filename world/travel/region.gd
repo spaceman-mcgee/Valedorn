@@ -373,6 +373,8 @@ func _interact() -> void:
 			return
 		if not rule.fortune_cave:
 			_drop_reward(record, closest.global_position)
+		if rule.kind == ValTravelSpawnRule.Kind.CHEST:
+			ValFoundry.play(self, "ui/chest-open", closest.global_position, 0.65)
 		_record_consumption(record)
 		if rule.persistent and rule.kind in [ValTravelSpawnRule.Kind.STRUCTURE, ValTravelSpawnRule.Kind.SECRET]:
 			GameState.accomplish("discover", "%s/%s" % [profile.region_id, rule.id], 14)

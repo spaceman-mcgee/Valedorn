@@ -52,6 +52,10 @@ func spawn_class(requested: String) -> void:
 		new_player.call("configure_class", requested)
 
 	if active_player != null and is_instance_valid(active_player):
+		for projectile in get_tree().get_nodes_in_group("class_projectiles"):
+			if projectile.get_meta("caster", 0) == active_player.get_instance_id():
+				projectile.set_physics_process(false)
+				projectile.queue_free()
 		GameState.capture_player()
 		active_player.remove_from_group("player")
 		remove_child(active_player)

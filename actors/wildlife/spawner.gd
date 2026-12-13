@@ -179,6 +179,8 @@ func _on_defeated(creature: ValPassiveCreature) -> void:
 	GameState.autosave()
 
 func _spawn_effect(point: Vector2) -> void:
+	if species.id == "chicken" and ValFoundry.play(self, "impacts/death-poof", point, 0.60) != null:
+		return
 	var effect := species.defeat_effect.instantiate() as Node2D
 	effect.position = to_local(point)
 	add_child(effect)

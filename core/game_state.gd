@@ -54,10 +54,46 @@ var dungeon_completed := false
 var charm_equipped := false
 var transition_pending := false
 var suppress_saved_checkpoint := false
+var training_snapshot := {}
+
+func begin_training() -> void:
+	if not OS.is_debug_build() or not training_snapshot.is_empty():
+		return
+	capture_player()
+	training_snapshot = {"profile": character_data, "vitals": vitals, "inventory": loot_inventory.snapshot(),
+		"class": active_equipment_class, "slot": active_slot, "economy": economy, "mastery": mastery,
+		"charm": charm_equipped, "quest": tracked_quest}
+	character_data = {}
+	vitals = {}
+	economy = {}
+	mastery = ValMastery.new()
+	charm_equipped = false
+	tracked_quest = ""
+	active_slot = -1
+	loot_inventory.restore({})
+	game_event.emit("training", {"active": true})
+
+func end_training() -> void:
+	if training_snapshot.is_empty():
+		return
+	character_data = training_snapshot.profile
+	vitals = training_snapshot.vitals
+	loot_inventory.restore(training_snapshot.inventory)
+	active_equipment_class = training_snapshot.class
+	active_slot = training_snapshot.slot
+	economy = training_snapshot.economy
+	mastery = training_snapshot.mastery
+	charm_equipped = training_snapshot.charm
+	tracked_quest = training_snapshot.quest
+	training_snapshot.clear()
+	game_event.emit("training", {"active": false})
+
 
 func _ready() -> void:
 	preferences.load_preferences()
-	game_event.connect(func(kind: String, payload: Dictionary): QUEST_BOOK.on_event(self, kind, payload))
+	game_event.connect(func(kind: String, payload: Dictionary):
+		if training_snapshot.is_empty() and kind != "training":
+			QUEST_BOOK.on_event(self, kind, payload))
 	loot_inventory.item_collected.connect(func(item: Dictionary):
 		record_gear(item)
 		game_event.emit("collect", {"id": item.get("id", item.kind), "kind": item.kind,
@@ -293,7 +329,7 @@ func capture_player() -> void:
 			"energy": energy.current if energy != null else active_player.get("energy")}
 
 func travel_to(scene: String, spawn := "", resume_checkpoint := false) -> Error:
-	if transition_pending:
+	if not training_snapshot.is_empty() or transition_pending:
 		return ERR_BUSY
 	if not ResourceLoader.exists(scene, "PackedScene"):
 		return ERR_FILE_NOT_FOUND
@@ -323,6 +359,8 @@ func autosave() -> void:
 			game_event.emit("save_error", {"code": result})
 
 func save_playtest() -> Error:
+	if not training_snapshot.is_empty():
+		return ERR_UNAVAILABLE
 	if not has_character():
 		return ERR_UNCONFIGURED
 	capture_player()
@@ -344,6 +382,8 @@ func save_playtest() -> Error:
 	return ValCharacterSaves.write(active_slot, save)
 
 func load_playtest(slot := -1) -> Error:
+	if not training_snapshot.is_empty():
+		return ERR_UNAVAILABLE
 	if slot < 0:
 		slot = active_slot
 		if slot < 0:

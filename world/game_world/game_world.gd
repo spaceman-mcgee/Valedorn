@@ -52,6 +52,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			if not chest_opened and player != null and player.global_position.distance_to($LootChest.global_position) < 55:
 				chest_opened = true
 				_open_chest()
+				ValFoundry.play(self, "ui/chest-open", $LootChest.global_position, 0.65)
 				$LootChest.hide()
 
 func _restore_chest() -> void:

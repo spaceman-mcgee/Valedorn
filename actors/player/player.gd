@@ -72,6 +72,9 @@ var heavy_hits: Dictionary = {}
 
 
 var hit_this_swing: Dictionary = {}
+var status_visuals := ValStatusVisuals.new()
+var foundry_slash := false
+var foundry_whirlwind: AnimatedSprite2D
 var slash_trail: Line2D
 # PLAYER HEALTH
 @export var max_health: int = 100
@@ -209,6 +212,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			dodge_direction = aim_direction
 
+		ValFoundry.play(get_parent(), "movement/dodge-roll-whoosh", global_position, 0.65, dodge_direction.angle())
+
 	# WHIRLWIND SLASH
 	if Input.is_action_just_pressed("whirlwind") and dodge_timer <= 0.0:
 		_try_whirlwind()
@@ -266,6 +271,7 @@ and not heavy_swinging and heavy_recovery_left <= 0.0 and not guard.raised():
 	1200.0 * delta
 )
 
+	status_visuals.sync(self, "haste", skill_effects.haste > 0.0)
 	energy_meter.advance(delta, heavy_charging or heavy_swinging or whirlwind_active or guard.raised(),
 		skill_effects.value("perpetual_regen") if skill_effects.perpetual > 0.0 else 0.0)
 	move_and_slide()
@@ -313,6 +319,7 @@ func _start_attack() -> void:
 		slash_trail.width = 7.0
 
 
+	foundry_slash = ValFoundry.catalog().has("melee/dagger-slash/default/strict")
 	# Lock the attack direction when swinging.
 	attack_angle = aim_direction.angle()
 	hit_this_swing.clear()
@@ -360,6 +367,11 @@ func _update_attack(delta: float) -> void:
 func _notify_damage_window(previous: float, progress: float, opens: float, closes: float) -> void:
 	if previous < opens and progress >= opens:
 		rig.notify(&"hitbox_on")
+		var angle := heavy_aim_angle if heavy_swinging else attack_angle
+		var effect := "melee/greatsword-sweep" if heavy_swinging else "melee/dagger-slash"
+		if not heavy_swinging and GameState.mastery.active == "warrior_blade_dancer":
+			effect = "melee/quickdraw-slash"
+		foundry_slash = ValFoundry.play(self, effect, Vector2.from_angle(angle) * 14.0, 0.8, angle, false, true) != null
 	if previous <= closes and progress > closes:
 		rig.notify(&"hitbox_off")
 
@@ -435,7 +447,7 @@ func _draw() -> void:
 	# WHIRLWIND VISUAL
 	# -------------------------
 
-	if whirlwind_active:
+	if whirlwind_active and not is_instance_valid(foundry_whirlwind):
 
 		var progress := 1.0 - (
 			whirlwind_time_left / whirlwind_duration
@@ -578,10 +590,15 @@ func receive_combat_hit(hit: ValIncomingHit) -> void:
 		if dodge_timer > dodge_duration * 0.5 and hit.from_live_hostile() and not hit.has_trait(ValIncomingHit.Trait.ENVIRONMENT):
 			skill_effects.perfect_dodge(energy_meter)
 			perfect_dodged.emit(hit)
+			ValFoundry.play(self, "telegraphs/attack-glint", Vector2(0, -12), 0.6, 0.0, false, true)
 			skill_combat_event.emit("perfect_dodge", hit.get_instance_id())
 		return
+	var before_guard := guard.state
 	var damage := guard.mitigate(hit, energy_meter)
+	_guard_break_effect(before_guard)
 	if damage > 0:
+		if damage < hit.amount:
+			ValFoundry.play(self, "impacts/block-guard", Vector2(0, -10), 0.65, 0.0, false, true)
 		if hit.from_live_hostile():
 			skill_effects.rhythm = maxi(0, skill_effects.rhythm - 2)
 		take_damage(damage, hit.direction, damage < hit.amount)
@@ -590,6 +607,7 @@ func _on_parried(hit: ValIncomingHit) -> void:
 	if skill_effects.value("parry_attack") > 0.0:
 		skill_effects.counter = 4.0
 	parry_audio.play()
+	ValFoundry.play(self, "impacts/parry", guard.facing * 12.0, 0.72, guard.facing.angle(), false, true)
 	if hit.source.has_method("on_parried"):
 		hit.source.on_parried(guard.rules.attacker_stagger)
 	GameState.game_event.emit("parry", {"attack": hit.get_instance_id(), "damage": hit.amount})
@@ -635,7 +653,7 @@ func _update_slash_trail(progress: float) -> void:
 		0.9 * (1.0 - progress * 0.4)
 	)
 
-	slash_trail.visible = progress > 0.12 and progress < 0.95
+	slash_trail.visible = not foundry_slash and progress > 0.12 and progress < 0.95
 
 
 func _try_whirlwind() -> void:
@@ -657,6 +675,7 @@ func _try_whirlwind() -> void:
 	skill_effects.begin_attack()
 	whirlwind_active = true
 	whirlwind_time_left = whirlwind_duration
+	foundry_whirlwind = ValFoundry.play(self, "melee/spin-slash", Vector2.ZERO, 0.95, 0.0, true, true)
 
 	# Allow each enemy to be hit once.
 	whirlwind_hits.clear()
@@ -696,6 +715,9 @@ func _update_whirlwind(delta: float) -> void:
 
 
 func _stop_whirlwind() -> void:
+	if is_instance_valid(foundry_whirlwind):
+		foundry_whirlwind.queue_free()
+		foundry_whirlwind = null
 	if not whirlwind_active:
 		return
 
@@ -894,12 +916,20 @@ func select_combat_profile(profile: ValAttackModifiers) -> void:
 	heavy_modifiers = profile
 
 func _update_secondary(delta: float, pressed: bool, held: bool) -> void:
+	var before := guard.state
 	guard.advance(delta, held, aim_direction, energy_meter)
+	_guard_break_effect(before)
 	if heavy_modifiers.shield == null:
 		_update_heavy_attack(delta)
 	elif pressed and not (attacking or whirlwind_active or dodge_timer > 0.0) \
 			and (not GameState.has_character() or has_compatible_shield()):
-		guard.raise_shield(heavy_modifiers.shield, energy_meter, aim_direction)
+		if guard.raise_shield(heavy_modifiers.shield, energy_meter, aim_direction):
+			ValFoundry.play(self, "telegraphs/attack-glint", guard.facing * 12.0, 0.54, guard.facing.angle(), false, true)
+		_guard_break_effect(before)
+
+func _guard_break_effect(before: int) -> void:
+	if before != ValShieldGuard.State.BROKEN and guard.state == ValShieldGuard.State.BROKEN:
+		ValFoundry.play(self, "ui/guard-break", Vector2(0, -12), 0.68, 0.0, false, true)
 
 func _update_heavy_attack(delta: float) -> void:
 
@@ -935,7 +965,11 @@ func _update_heavy_attack(delta: float) -> void:
 
 	# Charge while holding right-click.
 	if heavy_charging:
+		var was_full := heavy_charge_elapsed >= heavy_full_charge
 		heavy_charge_elapsed = energy_meter.charge_step(heavy_charge_elapsed, heavy_full_charge, heavy_charge_cost, delta)
+
+		if not was_full and heavy_charge_elapsed >= heavy_full_charge:
+			ValFoundry.play(self, "telegraphs/attack-glint", Vector2(0, -14), 0.65, 0.0, false, true)
 
 		if Input.is_action_just_released("heavy_attack"):
 			_release_heavy_attack(aim_direction)
@@ -963,6 +997,8 @@ func _release_heavy_attack(direction: Vector2) -> void:
 	heavy_momentum_elapsed = 0.0
 	heavy_momentum_distance = committed_heavy.displacement(heavy_charge_ratio)
 	heavy_release_origin = global_position
+	if not GameState.preferences.values.reduced_effects:
+		ValFoundry.play(get_parent(), "smoke/dash-dust", global_position, 0.55, direction.angle())
 	heavy_actual_displacement = 0.0
 	heavy_damage_amount = roundi(lerpf(16.0, 32.0, heavy_charge_ratio) * committed_heavy.damage_multiplier)
 	heavy_aim_angle = direction.angle()

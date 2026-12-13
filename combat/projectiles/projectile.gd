@@ -9,6 +9,9 @@ var visual_kind: String = "arrow"
 var tint: Color = Color(0.95, 0.78, 0.36)
 var splash_radius: float = 0.0
 
+var flight: AnimatedSprite2D
+const EFFECT_NAMES := {"arrow": "arrow", "bolt": "arcane-bolt", "fireball": "fireball"}
+
 const IMPACT_SCENE = preload("res://combat/effects/combat_flash.tscn")
 
 func setup(new_direction: Vector2, new_damage: int, kind: String = "arrow", speed: float = 470.0, color: Color = Color(0.95, 0.78, 0.36), splash: float = 0.0) -> void:
@@ -21,6 +24,8 @@ func setup(new_direction: Vector2, new_damage: int, kind: String = "arrow", spee
     tint = color
     splash_radius = splash
     rotation = direction.angle()
+    flight = ValFoundry.play(self, "projectiles/" + EFFECT_NAMES.get(kind, "arrow") + "-flight",
+        Vector2.ZERO, 0.55, 0.0, true, true)
     queue_redraw()
 
 func _physics_process(delta: float) -> void:
@@ -61,12 +66,17 @@ func _damage_in_radius(center: Vector2, radius: float) -> void:
             area.call("take_damage", damage)
 
 func _flash(at_position: Vector2) -> void:
+    if ValFoundry.play(get_tree().current_scene, "projectiles/" + EFFECT_NAMES.get(visual_kind, "arrow") + "-impact",
+            at_position, 0.65, direction.angle()) != null:
+        return
     var fx = IMPACT_SCENE.instantiate()
     get_tree().current_scene.add_child(fx)
     fx.global_position = at_position
     fx.begin(maxf(10.0, splash_radius), tint, 0.23)
 
 func _draw() -> void:
+    if is_instance_valid(flight):
+        return
     if visual_kind == "arrow":
         draw_line(Vector2(-9, 0), Vector2(9, 0), tint, 2.0)
         draw_line(Vector2(9, 0), Vector2(3, -4), tint, 2.0)

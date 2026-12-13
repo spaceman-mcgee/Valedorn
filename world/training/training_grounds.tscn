@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/training/training_grounds.gd" id="1"]
+[ext_resource type="Script" path="res://world/greenmere/tree_boundary.gd" id="2"]
+
+[node name="TrainingGrounds" type="Node2D"]
+script = ExtResource("1")
+
+[node name="NorthTrees" type="StaticBody2D" parent="."]
+script = ExtResource("2")
+rows = Array[Rect2]([Rect2(-660, -128, 540, 32), Rect2(120, -128, 540, 32)])
+
+[node name="Fence" type="StaticBody2D" parent="."]
+script = ExtResource("2")
+rows = Array[Rect2]([Rect2(-660, -128, 32, 940), Rect2(628, -128, 32, 940), Rect2(-660, 780, 1320, 32)])

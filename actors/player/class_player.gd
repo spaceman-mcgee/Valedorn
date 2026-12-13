@@ -83,6 +83,7 @@ func _physics_process(delta: float) -> void:
         dodge_cooldown_remaining = dodge_cooldown
         dodge_invulnerability_remaining = dodge_invulnerable_seconds
         active_loadout.cancel_action()
+        ValFoundry.play(get_parent(), "movement/dodge-roll-whoosh", global_position, 0.65, dodge_direction.angle())
 
     if dodge_remaining <= 0.0:
         if Input.is_action_just_pressed("val_alt"):
@@ -123,7 +124,15 @@ func _present_action(delta: float, motion: Vector2) -> void:
         rig.action(family, last_aim, 0.58 + (1.0 - release_pose_remaining / 0.16) * 0.41, INF, true)
         return
     rig.reset()
-    visuals.set_motion(dodge_direction if dodge_remaining > 0.0 else motion)
+    if dodge_remaining > 0.0:
+        var body := visuals.body
+        var clip := ValCharacterRig.resolve(body.sprite_frames, "dodge", ValCharacterRig.direction_name(dodge_direction))
+        if not clip.is_empty():
+            body.flip_h = clip.flip
+            body.play(clip.clip)
+            return
+    visuals.body.flip_h = false
+    visuals.set_motion(motion)
 
 func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
     energy.note_combat()

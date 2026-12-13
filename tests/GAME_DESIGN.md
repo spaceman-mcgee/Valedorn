@@ -211,3 +211,7 @@ They retain separate mastery levels, points and purchases across switches
 and saves. Character level, rank and equipment remain shared. See the
 [specialization guide](../docs/SPECIALIZATION_GUIDE.md) for implemented
 skills and lab controls.
+
+## Visual effects and training
+
+PVFX Foundry supplies visual feedback for class attacks, defensive timing and world interactions. Combat, loot and progression remain authoritative for their events. The development-only Training Grounds are physically connected to the south end of Greenmere Approach. The class pads, practice chest and specialization tests use disposable character state. The world XP bar uses the existing 101-frame Health artwork with a separate green palette and shows progress toward the next character level. See [VFX and Training Grounds](../VFX_GUIDE.md) for authoring and playtesting.

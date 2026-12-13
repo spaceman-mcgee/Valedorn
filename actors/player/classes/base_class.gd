@@ -79,9 +79,14 @@ func aim() -> Vector2:
 func _fire_projectile(direction: Vector2, amount: int, kind: String = "arrow", speed: float = 470.0, color: Color = Color(0.95, 0.78, 0.36), splash: float = 0.0) -> void:
     actor.show_release(&"projectile_release")
     var projectile = PROJECTILE_SCENE.instantiate()
+    projectile.add_to_group("class_projectiles")
+    projectile.set_meta("caster", actor.get_instance_id())
     get_tree().current_scene.add_child(projectile)
     projectile.global_position = actor.global_position + direction.normalized() * 18.0
     projectile.setup(direction, amount + GameState.damage_bonus(), kind, speed, color, splash)
+
+func _effect(effect: String, point: Vector2, scale_factor := 0.65, angle := 0.0) -> AnimatedSprite2D:
+    return ValFoundry.play(get_tree().current_scene, effect, point, scale_factor, angle)
 
 func _flash_world(at_position: Vector2, radius: float, color: Color, seconds: float = 0.22) -> void:
     var fx = FLASH_SCENE.instantiate()

@@ -30,8 +30,10 @@ func run() -> void:
 		if index == 0 and player.get("spawn_position") != player.global_position:
 			fail("Warrior respawn position differs from spawn")
 			return
-		player.get_node("Progression").call("gain_xp", 14)
-		if current_scene.get_node("HUD/HUDRoot/ExperienceBar").value != 14:
+		var progress := player.get_node("Progression")
+		progress.gain_xp(14)
+		var expected_frame := ValResourceBar.index_for(14, progress.xp_required())
+		if current_scene.get_node("HUD/HUDRoot/ExperienceBar").frame_index != expected_frame:
 			fail("HUD XP did not update for %s" % classes[index])
 			return
 		var entry := player.get_parent()
@@ -39,7 +41,7 @@ func run() -> void:
 			fail("Current camera did not follow the spawned player")
 			return
 		entry.call("spawn_class", classes[(index + 1) % classes.size()])
-		if get_nodes_in_group("player").size() != 1 or current_scene.get_node("HUD/HUDRoot/ExperienceBar").value != 14:
+		if get_nodes_in_group("player").size() != 1 or current_scene.get_node("HUD/HUDRoot/ExperienceBar").frame_index != expected_frame:
 			fail("HUD or player count did not retain XP on class swap")
 			return
 		print("PASS ", classes[index])
