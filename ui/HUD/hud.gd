@@ -5,8 +5,19 @@ extends CanvasLayer
 
 var progression: Node
 var energy_source: ValEnergy
-var energy_bar: ProgressBar
-var health_bar: ProgressBar
+@export var health_art: ValResourceArt = preload("res://ui/HUD/resources/health.tres")
+@export var energy_art: ValResourceArt = preload("res://ui/HUD/resources/energy.tres")
+@export var resource_scale := 1.0
+@export var margins := Vector2(16, 14)
+@export var resource_spacing := 3.0
+@export var health_icon_offset := Vector2.ZERO
+@export var energy_icon_offset := Vector2.ZERO
+@export var journal_scale := 1.0
+@export var journal_margin := Vector2(16, 14)
+@export_file("*.png") var journal_art := "res://assets/HUD/journalicon.png"
+var energy_bar: ValResourceBar
+var health_bar: ValResourceBar
+var session_menu: Node
 var energy_flash := 0.0
 
 func bind_player(player: Node2D) -> void:
@@ -55,17 +66,23 @@ func _ready() -> void:
 	wallet_row.position = Vector2(16, 453)
 	add_child(wallet_row)
 	wallet_row.bind(GameState.loot_inventory, 20)
-	health_bar = _resource_bar(Vector2(440, 453), Color("#d8565f"))
-	energy_bar = _resource_bar(Vector2(590, 453), Color("#f0cb54"))
+	health_bar = _resource_bar(health_art, margins, health_icon_offset, Color("#d8565f"), "♥")
+	energy_bar = _resource_bar(energy_art, margins + Vector2(0, health_art.frame_size.y * resource_scale + resource_spacing),
+		energy_icon_offset, Color("#f0cb54"), "ϟ")
 	exp_bar.add_theme_stylebox_override("fill", _fill(Color("#74bd72")))
-	_hud_label(Vector2(420, 448)).text = "♥"
-	_hud_label(Vector2(570, 448)).text = "ϟ"
-	skill_status = _hud_label(Vector2(16, 390))
+	skill_status = _hud_label(margins + Vector2(0, (health_art.frame_size.y + energy_art.frame_size.y) * resource_scale + resource_spacing + 4))
 	stats = _hud_label(Vector2(16, 410))
 	fortune_label = _hud_label(Vector2(16, 432))
-	tracked = _hud_label(Vector2(700, 36))
+	tracked = _hud_label(Vector2.ZERO)
+	tracked.reparent($HUDRoot, false)
+	tracked.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tracked.offset_left = -260.0
+	tracked.offset_right = -journal_margin.x
+	tracked.offset_top = journal_margin.y + 38.0 * journal_scale
 	notice = _hud_label(Vector2(16, 368))
-	add_child(preload("res://ui/HUD/session_menus.gd").new())
+	session_menu = preload("res://ui/HUD/session_menus.gd").new()
+	add_child(session_menu)
+	_add_journal()
 	GameState.game_event.connect(_on_game_event)
 	_refresh_quest()
 
@@ -74,20 +91,38 @@ func _fill(color: Color) -> StyleBoxFlat:
 	style.bg_color = color
 	return style
 
-func _resource_bar(at: Vector2, color: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.position = at
-	bar.size = Vector2(128, 12)
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_stylebox_override("fill", _fill(color))
-	bar.add_theme_stylebox_override("background", _fill(Color("#342f3b")))
-	add_child(bar)
+func _resource_bar(art: ValResourceArt, at: Vector2, offset: Vector2, color: Color, symbol: String) -> ValResourceBar:
+	var bar := ValResourceBar.new()
+	bar.art = art
+	bar.position = at.round()
+	bar.display_scale = resource_scale
+	bar.icon_offset = offset
+	bar.fallback_color = color
+	bar.fallback_icon = symbol
+	$HUDRoot.add_child(bar)
 	return bar
 
+func _add_journal() -> void:
+	var button := Button.new()
+	button.name = "Journal"
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	button.tooltip_text = "Quest Journal (J)"
+	var image := health_art.resolve(journal_art)
+	button.icon = image
+	button.text = "J" if image != null else "Journal · J"
+	button.expand_icon = image != null
+	button.flat = image != null
+	$HUDRoot.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	var extent := (Vector2(56, 32) if image != null else Vector2(108, 32)) * journal_scale
+	button.offset_left = -journal_margin.x - extent.x
+	button.offset_right = -journal_margin.x
+	button.offset_top = journal_margin.y
+	button.offset_bottom = journal_margin.y + extent.y
+	button.pressed.connect(session_menu.open_journal)
+
 func _energy_changed(value: float, limit: float) -> void:
-	energy_bar.max_value = maxf(1.0, limit)
-	energy_bar.value = value
+	energy_bar.set_resource(value, limit)
 
 func _energy_rejected() -> void:
 	energy_bar.modulate = Color("#ff9a89")
@@ -115,22 +150,18 @@ func _process(delta: float) -> void:
 	notice_timeout -= delta
 	if notice_timeout <= 0:
 		notice.text = ""
+	if is_instance_valid(actor):
+		var health_cap: float = actor.get("max_health") if "max_health" in actor else actor.get("maximum_health")
+		health_bar.set_resource(actor.get("health"), health_cap)
 	hud_update -= delta
 	if hud_update > 0 or not is_instance_valid(actor):
 		return
 	hud_update = 0.15
-	var health_cap: float = actor.get("max_health") if "max_health" in actor else actor.get("maximum_health")
-	health_bar.max_value = health_cap
-	health_bar.value = actor.get("health")
-	var energy_node := actor.get_node_or_null("Energy")
-	var energy: float = energy_node.current if energy_node != null else actor.get("energy")
-	var energy_cap: float = energy_node.maximum if energy_node != null else actor.get("max_energy")
 	var tonics := 0
 	for item in GameState.loot_inventory.items:
 		if item.get("id") == "tonic":
 			tonics += item.amount
-	stats.text = "HP %d/%d   Energy %d/%d   Q Tonic ×%d   1 Ability   J Journal   K Skills   P Pause" % [
-		actor.get("health"), health_cap, energy, energy_cap, tonics]
+	stats.text = "Q Tonic ×%d   1 Ability   K Skills   P Pause" % tonics
 	skill_status.text = actor.skill_effects.status_text() if "skill_effects" in actor else ""
 	fortune_label.text = "Fortune Slot · " + GameState.loot_inventory.fortune_slot.get("name", "Empty")
 	var barrier := GameState.rank_barrier(progression.level) if GameState.has_character() else ""
@@ -141,6 +172,7 @@ func _process(delta: float) -> void:
 
 func _refresh_quest() -> void:
 	tracked.text = GameState.QUEST_BOOK.objective_text(GameState, GameState.tracked_quest)
+	tracked.visible = not tracked.text.is_empty()
 	tracked.custom_minimum_size.x = 235
 	tracked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

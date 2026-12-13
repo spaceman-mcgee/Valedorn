@@ -58,13 +58,13 @@ y_sort_enabled = true
 [node name="HUD" parent="." instance=ExtResource("3")]
 
 [node name="Notice" type="Label" parent="HUD"]
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 12.0
 mouse_filter = 2
 
 [node name="Debug" type="Label" parent="HUD"]
 visible = false
-offset_left = 16.0
+offset_left = 160.0
 offset_top = 42.0
 mouse_filter = 2
 

@@ -152,7 +152,7 @@ func _bind_warden(enemy: Node2D) -> void:
 	$HUD.add_child(boss_bar)
 	boss_bar.max_value = enemy.max_health
 	boss_bar.value = enemy.health
-	enemy.get_node("HealthBar").value_changed.connect(boss_bar.set_value)
+	enemy.health_changed.connect(boss_bar.set_value)
 	enemy.defeated.connect(_warden_defeated, CONNECT_ONE_SHOT)
 
 func _warden_defeated() -> void:

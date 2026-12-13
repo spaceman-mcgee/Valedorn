@@ -423,34 +423,6 @@ func _draw() -> void:
 		2.0
 	)
 
-# Health bar background.
-	draw_rect(
-		Rect2(-24, -38, 48, 6),
-		Color(0.25, 0.1, 0.1)
-	)
-
-# Current health.
-	var hp_ratio := float(health) / float(max_health)
-
-	draw_rect(
-		Rect2(-24, -38, 48.0 * hp_ratio, 6),
-		Color(0.2, 0.85, 0.3)
-	)
-
-	# Energy bar background.
-	draw_rect(
-		Rect2(-24, -29, 48, 4),
-		Color(0.08, 0.14, 0.24)
-	)
-
-	# Current Energy.
-	var energy_ratio := energy / max_energy
-
-	draw_rect(
-		Rect2(-24, -29, 48.0 * energy_ratio, 4),
-		Color(0.25, 0.65, 1.0)
-	)
-
 # Temporary visual indication of invulnerability.
 	if invulnerability_timer > 0.0:
 		draw_circle(

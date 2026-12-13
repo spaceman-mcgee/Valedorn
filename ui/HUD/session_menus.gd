@@ -18,7 +18,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_P: _pause()
-		KEY_J: _journal()
+		KEY_J: open_journal()
 		KEY_K: _specializations()
 		KEY_M:
 			var scene := get_tree().current_scene
@@ -97,6 +97,10 @@ func _settings() -> void:
 func _specializations() -> void:
 	_start("Specializations · K")
 	box.add_child(ValSpecializationMenu.new())
+
+func open_journal() -> void:
+	if not get_tree().paused:
+		_journal()
 
 func _journal() -> void:
 	_start("Quest journal")
