@@ -42,6 +42,12 @@ var attack_queued := false
 # HEAVY ATTACK
 
 @export var heavy_modifiers: ValAttackModifiers = preload("res://data/combat/warrior_heavy.tres")
+var guard := ValShieldGuard.new()
+var specialization_id := ""
+var skill_effects := ValWarriorEffects.new()
+signal perfect_dodged(hit: ValIncomingHit)
+signal skill_combat_event(kind: String, action_id: int)
+var parry_audio: AudioStreamPlayer2D
 var committed_heavy: ValAttackModifiers
 var heavy_momentum_elapsed := 0.0
 var heavy_momentum_distance := 0.0
@@ -79,19 +85,21 @@ var spawn_position := Vector2.ZERO
 # ENERGY SYSTEM
 # -------------------------
 
-@export var max_energy: float = 100.0
-@export var energy_regen: float = 12.0
+@onready var energy_meter: ValEnergy = $Energy
+@export var light_costs := Vector3(4, 4, 6)
+@export var heavy_windup_cost := 7.0
+@export var heavy_charge_cost := 14.0
+var energy: float:
+	get: return energy_meter.current
+	set(value): energy_meter.current = value
+var max_energy: float:
+	get: return energy_meter.maximum
 
-var energy: float = 100.0
-
-@export var energy_regen_delay: float = 0.65
-
-var energy_regen_timer: float = 0.0
 # -------------------------
 # WHIRLWIND SLASH
 # -------------------------
 
-@export var whirlwind_cost: float = 35.0
+@export var whirlwind_cost: float = 28.0
 @export var whirlwind_damage: int = 30
 @export var whirlwind_duration: float = 0.55
 
@@ -111,6 +119,15 @@ var facing_direction := "down"
 var hurt_animation_timer := 0.0
 
 func _ready() -> void:
+	var shield_visual := preload("res://combat/shield_visual.gd").new()
+	shield_visual.guard = guard
+	shield_visual.z_index = 3
+	add_child(shield_visual)
+	guard.parried.connect(_on_parried)
+	parry_audio = AudioStreamPlayer2D.new()
+	parry_audio.stream = preload("res://assets/audio/parry_placeholder.wav")
+	parry_audio.bus = &"Effects"
+	add_child(parry_audio)
 	# Detect enemy hurtboxes on physics layer 2.
 	sword_hitbox.collision_layer = 0
 	sword_hitbox.collision_mask = 2
@@ -144,6 +161,7 @@ func _ready() -> void:
 	#body.play("walk_s")
 
 func _physics_process(delta: float) -> void:
+	skill_effects.advance(delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	cooldown_timer = maxf(0.0, cooldown_timer - delta)
 	invulnerability_timer = maxf(
@@ -156,22 +174,6 @@ func _physics_process(delta: float) -> void:
 	hurt_animation_timer - delta
 )
 
-# Count down regeneration delay.
-	energy_regen_timer = maxf(
-   	0.0,
-	energy_regen_timer - delta
-)
-
-# Recover Energy when not performing Whirlwind.
-	if not whirlwind_active and energy_regen_timer <= 0.0:
-		energy = minf(
-		max_energy,
-		energy + energy_regen * delta
-	)
-
-
-	
-	
 	if not attacking:
 		combo_timer = maxf(0.0, combo_timer - delta)
 		if combo_timer <= 0.0:
@@ -190,9 +192,10 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dodge") and cooldown_timer <= 0.0:
 		_cancel_attack()
 		_cancel_heavy_attack()
+		guard.lower()
 		_stop_whirlwind()
 		dodge_timer = dodge_duration
-		cooldown_timer = dodge_cooldown
+		cooldown_timer = dodge_cooldown * (1.0 - skill_effects.value("dodge_recovery"))
 		invulnerability_timer = maxf(
  		   invulnerability_timer,
 			dodge_duration
@@ -211,12 +214,12 @@ func _physics_process(delta: float) -> void:
 		_try_whirlwind()
 
 	heavy_recovery_left = maxf(0.0, heavy_recovery_left - delta)
-	_update_heavy_attack(delta)
+	_update_secondary(delta, Input.is_action_just_pressed("heavy_attack"), Input.is_action_pressed("heavy_attack"))
 
 
 	# SWORD ATTACK
 	if Input.is_action_just_pressed("attack") and dodge_timer <= 0.0 and not whirlwind_active and not heavy_charging \
-and not heavy_swinging and heavy_recovery_left <= 0.0:
+and not heavy_swinging and heavy_recovery_left <= 0.0 and not guard.raised():
 		if attacking:
 			attack_queued = true
 		else:
@@ -231,6 +234,8 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 	if dodge_timer > 0.0:
 		velocity = dodge_direction * dodge_speed
 
+	elif guard.raised():
+		velocity = move_dir * move_speed * guard.rules.move_multiplier
 	elif heavy_charging:
 		velocity = move_dir * move_speed * heavy_modifiers.charge_move_multiplier
 
@@ -241,7 +246,7 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 
 
 	elif whirlwind_active:
-		velocity = move_dir * move_speed * 0.40
+		velocity = move_dir * move_speed * (0.40 + skill_effects.value("whirlwind_move"))
 
 	elif attacking:
 		velocity = move_dir * move_speed * 0.65
@@ -252,6 +257,8 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 
 
 # Apply damage knockback.
+	if dodge_timer <= 0.0 and skill_effects.haste > 0.0:
+		velocity *= 1.0 + skill_effects.value("dodge_haste")
 	velocity += knockback_velocity
 
 	knockback_velocity = knockback_velocity.move_toward(
@@ -259,6 +266,8 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 	1200.0 * delta
 )
 
+	energy_meter.advance(delta, heavy_charging or heavy_swinging or whirlwind_active or guard.raised(),
+		skill_effects.value("perpetual_regen") if skill_effects.perpetual > 0.0 else 0.0)
 	move_and_slide()
 	if heavy_swinging:
 		heavy_actual_displacement = global_position.distance_to(heavy_release_origin)
@@ -272,10 +281,15 @@ and not heavy_swinging and heavy_recovery_left <= 0.0:
 # -------------------------
 
 func _start_attack() -> void:
-	if combo_timer > 0.0 and combo_step < 3:
-		combo_step += 1
-	else:
-		combo_step = 1
+	if attacking or guard.raised():
+		return
+	var next := combo_step + 1 if combo_timer > 0.0 and combo_step < 3 else 1
+	attack_queued = false
+	if not energy_meter.try_spend(light_costs[next - 1] * (1.0 - skill_effects.value("light_efficiency"))):
+		return
+	combo_step = next
+	skill_effects.begin_attack(combo_step)
+	skill_combat_event.emit("attack_committed", energy_meter.action_id)
 
 	attacking = true
 	attack_queued = false
@@ -310,7 +324,8 @@ func _start_attack() -> void:
 
 func _update_attack(delta: float) -> void:
 	var previous := attack_elapsed / attack_duration
-	attack_elapsed += delta
+	attack_elapsed += delta * (1.0 + skill_effects.rhythm * skill_effects.value("rhythm")
+		+ (skill_effects.value("perpetual_speed") if skill_effects.perpetual > 0.0 else 0.0))
 
 	var progress := clampf(
 		attack_elapsed / attack_duration,
@@ -364,10 +379,20 @@ func _check_sword_hits() -> void:
 		if combo_step == 3:
 			damage = 18
 
-		target.take_damage(damage + GameState.damage_bonus())
+		var enemy := _record_skill_hit(target)
+		damage = skill_effects.damage(damage + GameState.damage_bonus(), true, enemy != null)
+		target.take_damage(damage)
+		if enemy != null and is_instance_valid(enemy) and skill_effects.value("light_stagger") > 0.0 \
+				and enemy.has_method("apply_heavy_reaction"):
+			enemy.apply_heavy_reaction(Vector2.ZERO, 0.0, 0.16 * skill_effects.value("light_stagger"))
 
 
 func _finish_attack() -> void:
+	skill_effects.finish(combo_step, energy_meter)
+	if not skill_effects.attack_landed:
+		skill_combat_event.emit("attack_missed", energy_meter.action_id)
+	elif combo_step == 3:
+		skill_combat_event.emit("combo_completed", energy_meter.action_id)
 	rig.notify(&"combo_available")
 	rig.notify(&"animation_complete")
 	attacking = false
@@ -525,9 +550,11 @@ func _draw() -> void:
 
 func take_damage(
 	amount: int,
-	attack_direction: Vector2
+	attack_direction: Vector2,
+	guarded := false
 ) -> void:
 
+	energy_meter.note_combat()
 	# Ignore attacks during invulnerability.
 	if invulnerability_timer > 0.0:
 		return
@@ -543,16 +570,19 @@ func take_damage(
 		if health > 0:
 			GameState.autosave()
 	invulnerability_timer = 0.8
-	if not withstand:
+	if not withstand and not guarded:
+		guard.lower()
 		hurt_animation_timer = hurt_animation_duration
 		_cancel_attack()
 		_cancel_heavy_attack()
 		rig.reset()
-		knockback_velocity = attack_direction.normalized() * 260.0
+		knockback_velocity = attack_direction.normalized() * 260.0 * (1.0 - skill_effects.value("knockback_resist"))
 
 	print("Player HP: ", health, "/", max_health)
 
 	if health <= 0:
+		skill_effects.clear()
+		guard.lower()
 		_stop_whirlwind()
 		if GameState.active_player == self:
 			GameState.game_event.emit("death", {})
@@ -566,6 +596,31 @@ func take_damage(
 			GameState.game_event.emit("respawn", {})
 
 	queue_redraw()
+
+func receive_combat_hit(hit: ValIncomingHit) -> void:
+	if hit.consumed or hit.amount <= 0 or hit.source == self:
+		return
+	hit.consumed = true
+	energy_meter.note_combat()
+	if invulnerability_timer > 0.0:
+		if dodge_timer > dodge_duration * 0.5 and hit.from_live_hostile() and not hit.has_trait(ValIncomingHit.Trait.ENVIRONMENT):
+			skill_effects.perfect_dodge(energy_meter)
+			perfect_dodged.emit(hit)
+			skill_combat_event.emit("perfect_dodge", hit.get_instance_id())
+		return
+	var damage := guard.mitigate(hit, energy_meter)
+	if damage > 0:
+		if hit.from_live_hostile():
+			skill_effects.rhythm = maxi(0, skill_effects.rhythm - 2)
+		take_damage(damage, hit.direction, damage < hit.amount)
+
+func _on_parried(hit: ValIncomingHit) -> void:
+	if skill_effects.value("parry_attack") > 0.0:
+		skill_effects.counter = 4.0
+	parry_audio.play()
+	if hit.source.has_method("on_parried"):
+		hit.source.on_parried(guard.rules.attacker_stagger)
+	GameState.game_event.emit("parry", {"attack": hit.get_instance_id(), "damage": hit.amount})
 
 func _update_slash_trail(progress: float) -> void:
 	var start_angle := -70.0
@@ -612,22 +667,22 @@ func _update_slash_trail(progress: float) -> void:
 
 
 func _try_whirlwind() -> void:
-	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0:
+	if heavy_charging or heavy_swinging or heavy_recovery_left > 0.0 or guard.raised():
 		return
 	# Prevent casting during cooldown or without Energy.
 	if whirlwind_active:
 		return
 
 
-	if energy < whirlwind_cost:
+	if not energy_meter.try_spend(whirlwind_cost):
 		return
 
 	# Interrupt the current sword combo.
 	_cancel_attack()
 
 	# Spend Energy and start the ability.
-	energy -= whirlwind_cost
 
+	skill_effects.begin_attack()
 	whirlwind_active = true
 	whirlwind_time_left = whirlwind_duration
 
@@ -659,7 +714,8 @@ func _update_whirlwind(delta: float) -> void:
 		whirlwind_hits[target_id] = true
 
 		# Use our existing damage system.
-		target_area.take_damage(whirlwind_damage + GameState.damage_bonus())
+		var enemy := _record_skill_hit(target_area)
+		target_area.take_damage(skill_effects.damage(whirlwind_damage + GameState.damage_bonus(), false, enemy != null))
 
 	if whirlwind_time_left <= 0.0:
 		_stop_whirlwind()
@@ -671,13 +727,14 @@ func _stop_whirlwind() -> void:
 	if not whirlwind_active:
 		return
 
+	skill_effects.finish(0, energy_meter)
 	whirlwind_active = false
 	rig.notify(&"hitbox_off")
 	whirlwind_time_left = 0.0
 	whirlwind_hits.clear()
 
 	# Wait before Energy begins regenerating.
-	energy_regen_timer = energy_regen_delay
+	energy_meter.regen_delay_remaining = energy_meter.regeneration_delay
 
 
 
@@ -810,6 +867,68 @@ func _play_first_available(candidates: Array[String]) -> void:
 		return
 
 
+func can_switch_specialization() -> bool:
+	return health > 0 and energy_meter.combat_remaining <= 0.0 and dodge_timer <= 0.0 \
+		and hurt_animation_timer <= 0.0 and not (attacking or heavy_charging or heavy_swinging or whirlwind_active) \
+		and heavy_recovery_left <= 0.0 and guard.state == ValShieldGuard.State.READY
+
+func has_one_handed_weapon() -> bool:
+	var inventory := GameState.loot_inventory
+	var index := inventory.index_of(inventory.equipped.get("weapon", ""))
+	if index < 0:
+		return false
+	return ValLootService.CATALOG.equipment.get(inventory.items[index].id, {}).get("hands", 2) == 1
+
+func has_compatible_shield() -> bool:
+	var inventory := GameState.loot_inventory
+	var index := inventory.index_of(inventory.equipped.get("offhand", ""))
+	return index >= 0 and has_one_handed_weapon() \
+		and ValLootService.CATALOG.equipment.get(inventory.items[index].id, {}).get("category") == "Shields"
+
+func apply_specialization(data: ValSpecialization, modifiers: Dictionary) -> void:
+	var id := data.id if data != null else ""
+	if specialization_id != id:
+		skill_effects.clear()
+	specialization_id = id
+	skill_effects.values = modifiers
+	var template: ValAttackModifiers = data.profile if data != null else preload("res://data/combat/warrior_heavy.tres")
+	heavy_modifiers = template.duplicate(true) as ValAttackModifiers
+	var momentum := 1.0 + skill_effects.value("heavy_travel")
+	heavy_modifiers.minimum_displacement *= momentum
+	heavy_modifiers.maximum_displacement *= momentum
+	heavy_modifiers.recovery_seconds *= 1.0 - skill_effects.value("heavy_recovery")
+	if heavy_modifiers.shield != null:
+		var shield := heavy_modifiers.shield
+		shield.upkeep_per_second *= 1.0 - skill_effects.value("upkeep")
+		shield.block_reduction = minf(0.9, shield.block_reduction + skill_effects.value("block"))
+		shield.break_recovery *= 1.0 - skill_effects.value("break_recovery")
+		shield.parry_window += skill_effects.value("parry_window")
+		shield.parry_reward += skill_effects.value("parry_energy")
+
+func _record_skill_hit(area: Node) -> Node:
+	var enemy := ValWarriorEffects.hostile(area)
+	if enemy != null:
+		enemy.set_meta("mastery_credit", {"player": get_instance_id(), "id": specialization_id})
+		if not skill_effects.attack_landed:
+			skill_effects.landed()
+			skill_combat_event.emit("attack_hit", energy_meter.action_id)
+	return enemy
+
+func select_combat_profile(profile: ValAttackModifiers) -> void:
+	_cancel_attack()
+	_cancel_heavy_attack()
+	_stop_whirlwind()
+	guard.lower()
+	heavy_modifiers = profile
+
+func _update_secondary(delta: float, pressed: bool, held: bool) -> void:
+	guard.advance(delta, held, aim_direction, energy_meter)
+	if heavy_modifiers.shield == null:
+		_update_heavy_attack(delta)
+	elif pressed and not (attacking or whirlwind_active or dodge_timer > 0.0) \
+			and (not GameState.has_character() or has_compatible_shield()):
+		guard.raise_shield(heavy_modifiers.shield, energy_meter, aim_direction)
+
 func _update_heavy_attack(delta: float) -> void:
 
 	# Swing is already in progress.
@@ -835,6 +954,8 @@ func _update_heavy_attack(delta: float) -> void:
 			_check_heavy_hits()
 
 		if progress >= 1.0:
+			skill_effects.finish(0, energy_meter)
+			skill_combat_event.emit("heavy_completed", energy_meter.action_id)
 			_cancel_heavy_attack()
 			heavy_recovery_left = profile.recovery_seconds
 
@@ -842,10 +963,7 @@ func _update_heavy_attack(delta: float) -> void:
 
 	# Charge while holding right-click.
 	if heavy_charging:
-		heavy_charge_elapsed = minf(
-			heavy_full_charge,
-			heavy_charge_elapsed + delta
-		)
+		heavy_charge_elapsed = energy_meter.charge_step(heavy_charge_elapsed, heavy_full_charge, heavy_charge_cost, delta)
 
 		if Input.is_action_just_released("heavy_attack"):
 			_release_heavy_attack(aim_direction)
@@ -857,6 +975,8 @@ func _update_heavy_attack(delta: float) -> void:
 		if attacking or whirlwind_active or dodge_timer > 0.0 or heavy_recovery_left > 0.0:
 			return
 
+		if not energy_meter.try_spend(heavy_windup_cost):
+			return
 		heavy_charging = true
 		heavy_charge_elapsed = 0.0
 
@@ -866,6 +986,7 @@ func _release_heavy_attack(direction: Vector2) -> void:
 	committed_heavy = heavy_modifiers.duplicate() as ValAttackModifiers
 	heavy_charging = false
 	heavy_swinging = true
+	skill_effects.begin_attack()
 	heavy_swing_elapsed = 0.0
 	heavy_momentum_elapsed = 0.0
 	heavy_momentum_distance = committed_heavy.displacement(heavy_charge_ratio)
@@ -899,7 +1020,8 @@ func _check_heavy_hits() -> void:
 			continue
 
 		heavy_hits[target_id] = true
-		var damage := heavy_damage_amount + GameState.damage_bonus()
+		var enemy := _record_skill_hit(target_area)
+		var damage := skill_effects.damage(heavy_damage_amount + GameState.damage_bonus(), false, enemy != null)
 		if committed_heavy != null and target_area.has_method("take_heavy_damage"):
 			target_area.take_heavy_damage(damage, Vector2.from_angle(heavy_aim_angle),
 				committed_heavy.enemy_knockback, committed_heavy.enemy_stagger)

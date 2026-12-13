@@ -43,6 +43,7 @@ script = ExtResource("5")
 
 [node name="Magister" type="Node2D" parent="AbilityHost"]
 script = ExtResource("6")
+additional_charge_cost = 0.0
 
 [node name="Hierophant" type="Node2D" parent="AbilityHost"]
 script = ExtResource("7")

@@ -2,16 +2,12 @@
 
 [ext_resource type="Script" path="res://combat/attack_modifiers.gd" id="1"]
 
+[ext_resource type="Script" path="res://combat/shield_rules.gd" id="2"]
+
+[sub_resource type="Resource" id="shield"]
+script = ExtResource("2")
+
 [resource]
 script = ExtResource("1")
+shield = SubResource("shield")
 label = "Bastion"
-minimum_displacement = 2.8
-maximum_displacement = 8.0
-animation_speed = 0.9
-recovery_seconds = 0.16
-damage_multiplier = 1.25
-enemy_knockback = 55.0
-enemy_stagger = 0.18
-interruption_threshold = 12
-charge_damage_resistance = 0.20
-charge_move_multiplier = 0.35

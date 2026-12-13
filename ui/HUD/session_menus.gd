@@ -19,6 +19,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_P: _pause()
 		KEY_J: _journal()
+		KEY_K: _specializations()
 		KEY_M:
 			var scene := get_tree().current_scene
 			if scene == null or not scene.has_method("make_local_map"):
@@ -67,6 +68,7 @@ func _pause() -> void:
 	_button("Resume", _close)
 	_button("Save at current area's entry or checkpoint", func():
 		dialog.title = "Saved" if GameState.save_playtest() == OK else "Save unavailable")
+	_button("Specializations", _specializations)
 	_button("Settings", _settings)
 	_button("Return to main menu", func():
 		_close()
@@ -91,6 +93,10 @@ func _settings() -> void:
 		toggle.toggled.connect(func(value: bool): GameState.preferences.update(key, value))
 		box.add_child(toggle)
 	_button("Back", _pause)
+
+func _specializations() -> void:
+	_start("Specializations · K")
+	box.add_child(ValSpecializationMenu.new())
 
 func _journal() -> void:
 	_start("Quest journal")

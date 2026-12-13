@@ -196,3 +196,18 @@ manual exchange at ten Bronze per Silver and ten Silver per Gold. Each
 ordinary coin reward makes one 4/7 Bronze, 2/7 Silver, 1/7 Gold roll after
 the loot system chooses currency. See [the economy guide](ECONOMY_TREASURE_FORTUNE.md)
 for merchant pricing, authoring, migration, and the currency lab.
+
+## Combat Energy and Bastion defense
+
+Ordinary, charged and sustained actions use the shared Energy component
+for all four classes. Warrior and Blade Dancer retain the charged lunge.
+The experimental Bastion profile trades it for a frontal shield and a
+brief rewarded parry window. See [combat costs and lab controls](combat_lab/COMBAT_ENERGY.md).
+
+## Selectable Warrior specializations
+
+Blade Dancer and Bastion can be activated outside combat through **K**.
+They retain separate mastery levels, points and purchases across switches
+and saves. Character level, rank and equipment remain shared. See the
+[specialization guide](../docs/SPECIALIZATION_GUIDE.md) for implemented
+skills and lab controls.

@@ -7,6 +7,8 @@
 
 [ext_resource type="SpriteFrames" path="res://data/animation/shared_warrior_locomotion.tres" id="shared_frames"]
 
+[ext_resource type="Script" path="res://actors/player/components/energy.gd" id="combat_energy"]
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_vjxd3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i66qe"]
@@ -55,3 +57,6 @@ script = ExtResource("5_6p1w3")
 
 [node name="CharacterRig" type="Node2D" parent="Visuals"]
 script = ExtResource("anim_rig")
+
+[node name="Energy" type="Node" parent="."]
+script = ExtResource("combat_energy")

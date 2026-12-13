@@ -3,6 +3,7 @@ extends Resource
 ## A resolved attack profile. Future equipment and skill systems can fill a
 ## per-character copy and hand it to the attack without owning player movement.
 
+@export var shield: ValShieldRules
 @export var label := "Base Warrior"
 @export_range(0.0, 128.0) var minimum_displacement := 11.2
 @export_range(0.0, 128.0) var maximum_displacement := 32.0

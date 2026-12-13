@@ -95,6 +95,7 @@ func _physics_process(delta: float) -> void:
             active_loadout.slot1_pressed()
 
     active_loadout.tick(delta)
+    energy.advance(delta, active_loadout.regeneration_locked())
     if dodge_remaining > 0.0:
         velocity = dodge_direction * dodge_speed
     else:
@@ -125,6 +126,7 @@ func _present_action(delta: float, motion: Vector2) -> void:
     visuals.set_motion(dodge_direction if dodge_remaining > 0.0 else motion)
 
 func take_damage(amount: int, _direction: Vector2 = Vector2.ZERO) -> void:
+    energy.note_combat()
     if dodge_invulnerability_remaining > 0.0:
         return
     health = maxf(0.0, health - float(amount))

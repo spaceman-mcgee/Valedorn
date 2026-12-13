@@ -7,6 +7,8 @@ var actor
 var energy: ValEnergy
 var progression: ValProgression
 
+@export var windup_cost := 7.0
+@export var additional_charge_cost := 14.0
 var charging: bool = false
 var charge_elapsed: float = 0.0
 var charge_seconds: float = 0.65
@@ -23,7 +25,7 @@ func bind_player(new_actor) -> void:
 func tick(delta: float) -> void:
     basic_interval_remaining = maxf(0.0, basic_interval_remaining - delta)
     if charging:
-        charge_elapsed = minf(charge_seconds, charge_elapsed + delta)
+        charge_elapsed = energy.charge_step(charge_elapsed, charge_seconds, additional_charge_cost, delta)
 
 func basic_held() -> void:
     pass
@@ -44,6 +46,9 @@ func cancel_action() -> void:
 func movement_multiplier() -> float:
     return 1.0
 
+func regeneration_locked() -> bool:
+    return charging
+
 func charge_active() -> bool:
     return charging
 
@@ -53,6 +58,8 @@ func charge_fraction() -> float:
     return clampf(charge_elapsed / charge_seconds, 0.0, 1.0)
 
 func start_charge(seconds: float) -> void:
+    if charging or not energy.try_spend(windup_cost):
+        return
     charging = true
     charge_seconds = maxf(0.05, seconds)
     charge_elapsed = 0.0

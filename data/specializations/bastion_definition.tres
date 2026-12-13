@@ -1,0 +1,378 @@
+[gd_resource type="Resource" script_class="ValSpecialization" format=3]
+
+[ext_resource type="Script" path="res://systems/specialization/definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/specializations/bastion.tres" id="profile"]
+
+[resource]
+script = ExtResource("1")
+id = "warrior_bastion"
+display_name = "Bastion"
+description = "Guard, parry, and retaliate with a one-handed weapon and shield."
+profile = ExtResource("profile")
+skills = {
+ "iron_guard": {
+  "name": "Iron Guard",
+  "description": "Shield upkeep −14%",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "upkeep": 0.14
+  },
+  "position": [
+   0,
+   0
+  ]
+ },
+ "firm_foundation": {
+  "name": "Firm Foundation",
+  "description": "Incoming knockback −28%",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "iron_guard": 1
+  },
+  "available": true,
+  "effects": {
+   "knockback_resist": 0.28
+  },
+  "position": [
+   0,
+   1
+  ]
+ },
+ "iron_resolve": {
+  "name": "Iron Resolve",
+  "description": "Resist interruption while guarding",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "firm_foundation": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   0,
+   2
+  ]
+ },
+ "steadfast": {
+  "name": "Steadfast",
+  "description": "Shield mitigation +7 percentage points",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "block": 0.07
+  },
+  "position": [
+   0,
+   3
+  ]
+ },
+ "unyielding": {
+  "name": "Unyielding",
+  "description": "Guard break recovery −28%",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {
+   "steadfast": 1
+  },
+  "available": true,
+  "effects": {
+   "break_recovery": 0.28
+  },
+  "position": [
+   0,
+   4
+  ]
+ },
+ "last_stand": {
+  "name": "Last Stand",
+  "description": "Temporary Fortified below 21% health",
+  "branch": "Guardian",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "unyielding": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   0,
+   5
+  ]
+ },
+ "living_fortress": {
+  "name": "Living Fortress",
+  "description": "Increase coverage, mitigation, and guard-break resistance",
+  "branch": "Guardian",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "last_stand": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   0,
+   6
+  ]
+ },
+ "perfect_timing": {
+  "name": "Perfect Timing",
+  "description": "Parry window +0.07 seconds",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "parry_window": 0.07
+  },
+  "position": [
+   1,
+   0
+  ]
+ },
+ "counterforce": {
+  "name": "Counterforce",
+  "description": "After a parry, next landed light strike deals +28% damage",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "perfect_timing": 1
+  },
+  "available": true,
+  "effects": {
+   "parry_attack": 0.28
+  },
+  "position": [
+   1,
+   1
+  ]
+ },
+ "deflection": {
+  "name": "Deflection",
+  "description": "Reflect eligible projectiles on parry",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "counterforce": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   1,
+   2
+  ]
+ },
+ "riposte": {
+  "name": "Riposte",
+  "description": "Shorten recovery of a retaliatory strike",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {
+   "deflection": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   1,
+   3
+  ]
+ },
+ "guarded_breath": {
+  "name": "Guarded Breath",
+  "description": "Parry restores 7 more Energy",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "parry_energy": 7
+  },
+  "position": [
+   1,
+   4
+  ]
+ },
+ "reversal": {
+  "name": "Reversal",
+  "description": "Parry applies Vulnerable",
+  "branch": "Duelist",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "guarded_breath": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   1,
+   5
+  ]
+ },
+ "retribution": {
+  "name": "Retribution",
+  "description": "Parry empowers the next retaliation with damage and stagger",
+  "branch": "Duelist",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "reversal": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   1,
+   6
+  ]
+ },
+ "crushing_steel": {
+  "name": "Crushing Steel",
+  "description": "Light attacks inflict 21% more stagger on supported enemies",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "light_stagger": 0.21
+  },
+  "position": [
+   2,
+   0
+  ]
+ },
+ "heavy_hand": {
+  "name": "Heavy Hand",
+  "description": "Light attacks deal +14% damage",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "crushing_steel": 1
+  },
+  "available": true,
+  "effects": {
+   "light_damage": 0.14
+  },
+  "position": [
+   2,
+   1
+  ]
+ },
+ "shield_bash": {
+  "name": "Shield Bash",
+  "description": "While guarding, left-click commits a 14 Energy bash",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "heavy_hand": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   2
+  ]
+ },
+ "armor_breaker": {
+  "name": "Armor Breaker",
+  "description": "Finishers inflict Vulnerable",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {
+   "shield_bash": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   3
+  ]
+ },
+ "unstoppable": {
+  "name": "Unstoppable",
+  "description": "Resist interruption during committed strikes",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {
+   "armor_breaker": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   4
+  ]
+ },
+ "siege_breaker": {
+  "name": "Siege Breaker",
+  "description": "Deal +28% damage against guarding enemies",
+  "branch": "Juggernaut",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "unstoppable": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   5
+  ]
+ },
+ "earthshatter": {
+  "name": "Earthshatter",
+  "description": "Combo finishers produce a shockwave",
+  "branch": "Juggernaut",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "siege_breaker": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   6
+  ]
+ }
+}
