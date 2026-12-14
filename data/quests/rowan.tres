@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/greenmere/npc_profile.gd" id="1"]
+
+[ext_resource type="Resource" path="res://data/economy/road_market.tres" id="market"]
+
+[resource]
+script = ExtResource("1")
+id = "scout_rowan"
+display_name = "Scout Rowan"
+greeting = "The road is open, but the forest has been restless. Can you investigate?"
+trusted_greeting = "Greenmere remembers what you did. You can have the local rate on supplies."
+quest_ids = Array[String](["woodland_watch", "road_patrol"])
+category = "Major"
+occupation = "Scout"
+dialogue_file = "res://data/dialogue/rowan.dialogue"
+offers_tonics = true
+appearance = {"tint": Color(0.91, 0.83, 0.65, 1), "held": "res://data/animation/briar_blade.tres"}
+
+market = ExtResource("market")

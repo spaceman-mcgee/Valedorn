@@ -16,7 +16,7 @@ const TILES := {
 }
 const PROPS := {
     "tree": preload("res://assets/props/tree.png"),
-    "pine": preload("res://assets/props/pine.png"),
+    "pine": preload("res://assets/props/tree1.png"),
     "rock": preload("res://assets/props/rock.png"),
     "flowers": preload("res://assets/props/flowers.png"),
     "sign": preload("res://assets/props/sign.png"),

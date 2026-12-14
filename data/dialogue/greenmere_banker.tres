@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/greenmere/npc_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "greenmere_banker"
+display_name = "Elin"
+occupation = "Banker"
+offers_bank = true
+dialogue_file = "res://data/dialogue/greenmere_banker.dialogue"

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cvh5f2yrk4lv5"
+path="res://.godot/imported/rowan.dialogue-e919d5a93dd1011a4a2f03e031b4a28a.tres"
+
+[deps]
+
+source_file="res://data/dialogue/rowan.dialogue"
+dest_files=["res://.godot/imported/rowan.dialogue-e919d5a93dd1011a4a2f03e031b4a28a.tres"]
+
+[params]
+
+defaults=true

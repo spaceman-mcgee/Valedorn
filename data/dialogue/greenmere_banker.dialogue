@@ -1,0 +1,4 @@
+~ start
+{{npc_name}}: Welcome to the Greenmere Exchange. Ten Bronze make one Silver, and ten Silver make one Gold.
+- Exchange coins [#service=bank] => END
+- Farewell => END

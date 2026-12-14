@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/economy/market.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "greenmere_road"
+region = "Greenmere Road"
+goods = {"timber": {"stock": 7, "demand": 4, "value": 0.7}, "ruby": {"stock": 0, "demand": 4}}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/progression/rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ranks = Array[Dictionary]([
+{"name": "Wayfarer", "icon": "◇", "description": "An ordinary traveler taking the first step.", "cap": 10},
+{"name": "Adventurer", "icon": "◆", "description": "Proved capable of protecting other travelers.", "cap": 20, "level": 10, "boss": "greenfold_warden", "requirement": "Defeat the Greenfold Warden on layer 5.", "unlocks": ["Level 20 cap"]},
+{"name": "Pathfinder", "icon": "◆", "description": "Explores beyond familiar trails.", "cap": 30, "level": 20, "milestone": "greenfold_clear", "requirement": "Finish the Greenfold expedition (provisional)."},
+{"name": "Champion", "icon": "◆", "description": "A proven defender.", "cap": 40, "level": 30, "boss": "future_champion", "requirement": "Future Champion milestone."},
+{"name": "Paragon", "icon": "◆", "description": "Known for exceptional deeds.", "cap": 50, "level": 40, "quest": "future_paragon", "requirement": "Future Paragon quest."},
+{"name": "Exemplar", "icon": "◆", "description": "An example to other adventurers.", "cap": 60, "level": 50, "milestone": "future_exemplar", "requirement": "Future Exemplar milestone."},
+{"name": "Legend", "icon": "◆", "description": "Earned a place in Valedorn history.", "cap": 70, "level": 60, "boss": "future_legend", "renown": 70, "requirement": "Future Legend milestone."}
+])

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/loot/loot_table.gd" id="1"]
+
+[ext_resource type="Resource" path="res://data/economy/chest_treasure.tres" id="treasure"]
+
+[resource]
+script = ExtResource("1")
+drop_chance = Vector2i(1, 1)
+rolls = 1
+knot_chance = Vector2i(1, 1)
+entries = Array[Dictionary]([{"kind": "gear", "weight": 1}])
+treasure_pool = ExtResource("treasure")

@@ -2,6 +2,13 @@
 
 [ext_resource type="Script" uid="uid://dq1uv5l1ahhsr" path="res://ui/HUD/hud.gd" id="1_rbyyf"]
 
+[ext_resource type="Script" path="res://ui/HUD/resources/resource_bar.gd" id="2"]
+[ext_resource type="Resource" path="res://ui/HUD/resources/health.tres" id="3"]
+[ext_resource type="Shader" path="res://ui/HUD/resources/experience.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_experience"]
+shader = ExtResource("4")
+
 [node name="HUD" type="CanvasLayer" unique_id=616328297]
 script = ExtResource("1_rbyyf")
 
@@ -14,28 +21,31 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ExperienceBar" type="ProgressBar" parent="HUDRoot" unique_id=1672337267]
+[node name="ExperienceBar" type="Control" parent="HUDRoot"]
 layout_mode = 1
-anchors_preset = 12
+anchor_left = 0.05
+anchor_right = 0.95
 anchor_top = 1.0
-anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -27.0
-offset_right = -16.0
-grow_horizontal = 2
-grow_vertical = 0
-max_value = 70.0
-show_percentage = false
+offset_top = -17.0
+offset_bottom = -7.0
+mouse_filter = 2
+script = ExtResource("2")
+art = ExtResource("3")
+show_icon = false
+stretch_to_size = true
+edge_width = 8.0
+vertical_crop = Vector2i(12, 12)
+fallback_color = Color(0.3, 0.75, 0.38, 1)
+palette_override = SubResource("ShaderMaterial_experience")
 
-[node name="LevelLabel" type="Label" parent="HUDRoot" unique_id=840214124]
+[node name="LevelLabel" type="Label" parent="HUDRoot"]
 layout_mode = 1
-anchors_preset = 2
+anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_top = -23.0
-offset_right = 54.0
-grow_vertical = 0
-offset_transform_enabled = true
-offset_transform_position = Vector2(0, -45)
+offset_top = -39.0
+offset_bottom = -17.0
+horizontal_alignment = 1
+mouse_filter = 2
 text = "Level 1"

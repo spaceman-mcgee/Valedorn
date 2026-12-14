@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/wildlife/spawner.gd" id="1"]
+
+[node name="PassiveCreatureSpawner" type="Node2D"]
+script = ExtResource("1")

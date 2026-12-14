@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal defeated
+signal health_changed(value: int)
 
 # First Valedorn Hobgoblin: chase, directional attack, stagger, HP, respawn.
 
@@ -10,17 +11,21 @@ enum State { IDLE, CHASE, WINDUP, RECOVERY, STAGGER, DEAD }
 @export var move_speed: float = 100.0
 @export var detection_range: float = 230.0
 @export var attack_range: float = 46.0
+@export_flags("Blockable", "Parryable", "Guard break", "Projectile", "Environment") var attack_traits := 3
 @export var attack_damage: int = 14
 @export var xp_reward: int = 14
+@export var reward_level := 1
 @export var respawn_for_testing: bool = true
 @export var respawn_delay: float = 3.0
 @export var impact_effect_script: Script
+@export var loot_table: ValLootTable
+@export var bonus_loot_table: ValLootTable
 
 @onready var visuals: EnemyVisuals = $Visuals
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 @onready var hurt_collision: CollisionShape2D = $Hurtbox/CollisionShape2D
-@onready var health_bar: ProgressBar = $HealthBar
+@onready var health_bar: ValResourceBar = $HealthBar
 
 var health: int = 70
 var state: State = State.IDLE
@@ -29,11 +34,13 @@ var home_position: Vector2
 var facing: Vector2 = Vector2.RIGHT
 var state_timer: float = 0.0
 var respawn_timer: float = 0.0
+var pending_player_hit: ValIncomingHit
 var flash_timer: float = 0.0
 var knockback_velocity: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group("hostile_combatant")
 	health = max_health
 	home_position = global_position
 
@@ -46,12 +53,8 @@ func _ready() -> void:
 	hurtbox.collision_mask = 0
 	hurtbox.monitorable = true
 
-	health_bar.show_percentage = false
-	health_bar.max_value = max_health
-	health_bar.value = health
-	health_bar.position = Vector2(-22.0, -42.0)
-	health_bar.size = Vector2(44.0, 7.0)
-	health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 
 
 func _physics_process(delta: float) -> void:
@@ -86,6 +89,7 @@ func _physics_process(delta: float) -> void:
 				elif distance <= attack_range:
 					if distance > 0.01:
 						facing = offset.normalized()
+					pending_player_hit = null
 					state = State.WINDUP
 					state_timer = 0.55
 				else:
@@ -98,8 +102,9 @@ func _physics_process(delta: float) -> void:
 					facing = offset.normalized()
 				if state_timer <= 0.0:
 					_perform_attack()
-					state = State.RECOVERY
-					state_timer = 0.65
+					if state == State.WINDUP:
+						state = State.RECOVERY
+						state_timer = 0.65
 
 			State.RECOVERY:
 				state_timer -= delta
@@ -113,10 +118,19 @@ func _physics_process(delta: float) -> void:
 
 	velocity = intended_velocity + knockback_velocity
 	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 900.0 * delta)
+	if is_instance_valid(target) and state in [State.CHASE, State.WINDUP, State.RECOVERY]:
+		var target_energy := target.get_node_or_null("Energy") as ValEnergy
+		if target_energy != null:
+			target_energy.note_combat()
 	move_and_slide()
 	visuals.set_motion(intended_velocity)
 	queue_redraw()
 
+
+func on_parried(duration: float) -> void:
+	if health > 0 and duration > 0.0:
+		state = State.STAGGER
+		state_timer = duration
 
 func _perform_attack() -> void:
 	if not is_instance_valid(target):
@@ -130,7 +144,11 @@ func _perform_attack() -> void:
 		if offset.normalized().dot(facing) < 0.35:
 			return
 
-	if target.has_method("take_damage"):
+	if target.has_method("receive_combat_hit"):
+		if pending_player_hit == null:
+			pending_player_hit = ValIncomingHit.new(self, attack_damage, offset.normalized(), attack_traits)
+		target.receive_combat_hit(pending_player_hit)
+	elif target.has_method("take_damage"):
 		target.call("take_damage", attack_damage, facing)
 
 
@@ -140,7 +158,8 @@ func take_damage(amount: int) -> void:
 
 	var damage_dealt := mini(amount, health)
 	health -= damage_dealt
-	health_bar.value = health
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 	flash_timer = 0.13
 
 	if is_instance_valid(target):
@@ -155,6 +174,12 @@ func take_damage(amount: int) -> void:
 	else:
 		state = State.STAGGER
 		state_timer = 0.16
+
+
+func apply_heavy_reaction(direction: Vector2, impulse: float, stagger: float) -> void:
+	if state == State.STAGGER and health > 0:
+		knockback_velocity += direction * impulse
+		state_timer += stagger
 
 
 func _spawn_impact(amount: int) -> void:
@@ -172,12 +197,9 @@ func _spawn_impact(amount: int) -> void:
 
 func _die() -> void:
 	defeated.emit()
-	# If the player has the Progression node from our earlier milestone,
-	# award XP; otherwise the enemy works without any progression system.
-	if is_instance_valid(target):
-		var progression := target.get_node_or_null("Progression")
-		if progression != null and progression.has_method("gain_xp"):
-			progression.call("gain_xp", xp_reward)
+	var recipient := target if is_instance_valid(target) else get_tree().get_first_node_in_group("player")
+	GameState.award_enemy_xp(self, recipient, xp_reward, reward_level)
+	GameState.game_event.emit("enemy", {"id": "hobgoblin"})
 
 	if not respawn_for_testing:
 		queue_free()
@@ -193,8 +215,11 @@ func _die() -> void:
 
 
 func _respawn() -> void:
+	remove_meta("xp_awarded")
+	remove_meta("mastery_credit")
 	health = max_health
-	health_bar.value = health
+	health_bar.set_resource(health, max_health)
+	health_changed.emit(health)
 	global_position = home_position
 	knockback_velocity = Vector2.ZERO
 	velocity = Vector2.ZERO

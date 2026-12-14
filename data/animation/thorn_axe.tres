@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ValHeldArt" format=3]
+
+[ext_resource type="Script" path="res://actors/player/animation/held_art.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/placeholders/thorn_axe.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+family = "swing"
+grip = Vector2(4, 7)

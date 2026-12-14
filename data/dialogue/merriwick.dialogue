@@ -1,0 +1,7 @@
+~ start
+{{npc_name}}: {{greeting}}
+- I'd like to unravel a Fateknot. [#service=fateweaver] => END
+- What are Fateknots?
+	{{npc_name}}: Seven strands in harmony, with a possibility at the center. I can help you find out what it is.
+	=> start
+- I'll be going. => END

@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://mp416xeciiag"
+path="res://.godot/imported/merchant.dialogue-1fe33089812ac150ca3381677bfbdefe.tres"
+
+[deps]
+
+source_file="res://data/dialogue/merchant.dialogue"
+dest_files=["res://.godot/imported/merchant.dialogue-1fe33089812ac150ca3381677bfbdefe.tres"]
+
+[params]
+
+defaults=true

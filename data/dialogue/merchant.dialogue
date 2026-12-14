@@ -1,0 +1,24 @@
+~ start
+if trusted
+	{{npc_name}}: Welcome back, {{player_name}}. I can offer you the local rate.
+else
+	{{npc_name}}: Welcome to Greenmere. A tonic for the road?
+- Buy a Healing Tonic for {{tonic_price}} gold [#service=tonic] => start
+- What special supplies do you have?
+	{{npc_name}}: These go in your Fortune Slot. I only keep one of each in stock at a time.
+	- Buy Last Breath for {{last_breath["ask_text"]}} [if last_breath["buy"] /] [#service=buy_last_breath] => start
+	- Buy Fate’s Favor for {{fates_favor["ask_text"]}} [if fates_favor["buy"] /] [#service=buy_fates_favor] => start
+	- Back => start
+- Do you trade feathers?
+	{{npc_name}}: Feathers cost {{feather["ask_text"]}}. I offer {{feather["bid_text"]}} while I have demand.
+	- Buy one feather [if feather["buy"] /] [#service=buy_feather] => start
+	- Sell one feather [if feather["sell"] and feather["owned"] /] [#service=sell_feather] => start
+	- Back => start
+- What are you buying?
+	{{npc_name}}: My current offers are {{timber["bid_text"]}} for timber, {{ruby["bid"]}} for ruby, {{emerald["bid"]}} for emerald and {{sapphire["bid"]}} for sapphire, while I have budget and demand.
+	- Sell one timber [if timber["sell"] and timber["owned"] /] [#service=sell_timber] => start
+	- Sell one ruby [if ruby["sell"] and ruby["owned"] /] [#service=sell_ruby] => start
+	- Sell one emerald [if emerald["sell"] and emerald["owned"] /] [#service=sell_emerald] => start
+	- Sell one sapphire [if sapphire["sell"] and sapphire["owned"] /] [#service=sell_sapphire] => start
+	- Back => start
+- Farewell => END

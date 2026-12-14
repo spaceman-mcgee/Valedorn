@@ -15,6 +15,7 @@ enum State {
 @export var move_speed: float = 95.0
 @export var detection_range: float = 240.0
 @export var attack_range: float = 43.0
+@export_flags("Blockable", "Parryable", "Guard break", "Projectile", "Environment") var attack_traits := 3
 @export var attack_damage: int = 14
 
 @onready var hurtbox: Area2D = $Hurtbox
@@ -29,11 +30,20 @@ var home_position := Vector2.ZERO
 var facing := Vector2.RIGHT
 var state_timer := 0.0
 var respawn_timer := 0.0
+var pending_player_hit: ValIncomingHit
 var flash_timer := 0.0
 
 
+var health_bar: ValResourceBar
+
 func _ready() -> void:
+	health_bar = preload("res://ui/HUD/resources/enemy_health_bar.tscn").instantiate()
+	health_bar.position = Vector2(-19, -27)
+	health_bar.display_scale = 38.0 / 96.0
+	add_child(health_bar)
+	add_to_group("hostile_combatant")
 	health = max_health
+	health_bar.set_resource(health, max_health)
 	home_position = global_position
 
 	# Our sword detects areas on collision layer 2.
@@ -81,6 +91,7 @@ func _physics_process(delta: float) -> void:
 					facing = to_player.normalized()
 
 				velocity = Vector2.ZERO
+				pending_player_hit = null
 				state = State.WINDUP
 				state_timer = 0.55
 
@@ -113,6 +124,10 @@ func _physics_process(delta: float) -> void:
 		1000.0 * delta
 	)
 
+	if is_instance_valid(target) and state in [State.CHASE, State.WINDUP, State.RECOVERY]:
+		var target_energy := target.get_node_or_null("Energy") as ValEnergy
+		if target_energy != null:
+			target_energy.note_combat()
 	move_and_slide()
 	queue_redraw()
 
@@ -148,7 +163,11 @@ func _perform_attack() -> void:
 		print("MISSED: Player outside attack arc!")
 		return
 
-	if target.has_method("take_damage"):
+	if target.has_method("receive_combat_hit"):
+		if pending_player_hit == null:
+			pending_player_hit = ValIncomingHit.new(self, attack_damage, offset.normalized(), attack_traits)
+		target.receive_combat_hit(pending_player_hit)
+	elif target.has_method("take_damage"):
 		print("HIT: Sending damage to player!")
 		target.take_damage(attack_damage, facing)
 
@@ -158,6 +177,7 @@ func take_damage(amount: int) -> void:
 		return
 
 	health = maxi(0, health - amount)
+	health_bar.set_resource(health, max_health)
 	flash_timer = 0.12
 	_show_hit_effect(amount)
 	# Push the Thornling away from the player.
@@ -185,11 +205,8 @@ func _die() -> void:
 	respawn_timer = 2.0
 	velocity = Vector2.ZERO
 	knockback_velocity = Vector2.ZERO
-	if is_instance_valid(target):
-		var progression = target.get_node_or_null("Progression")
-
-		if progression != null:
-			progression.gain_xp(14)
+	var recipient := target if is_instance_valid(target) else get_tree().get_first_node_in_group("player")
+	GameState.award_enemy_xp(self, recipient, 14)
 	visible = false
 	body_shape.set_deferred("disabled", true)
 	hurt_shape.set_deferred("disabled", true)
@@ -198,7 +215,10 @@ func _die() -> void:
 
 
 func _respawn() -> void:
+	remove_meta("xp_awarded")
+	remove_meta("mastery_credit")
 	health = max_health
+	health_bar.set_resource(health, max_health)
 	global_position = home_position
 	state = State.IDLE
 	flash_timer = 0.0
@@ -222,17 +242,6 @@ func _draw() -> void:
 	# Eyes
 	draw_circle(Vector2(-5, -3), 2, Color.ORANGE_RED)
 	draw_circle(Vector2(5, -3), 2, Color.ORANGE_RED)
-
-	# Health bar
-	draw_rect(
-		Rect2(-19, -27, 38, 5),
-		Color(0.25, 0.1, 0.1)
-	)
-
-	draw_rect(
-		Rect2(-19, -27, 38.0 * health / max_health, 5),
-		Color(0.25, 0.85, 0.25)
-	)
 
 	# Red attack indicator during windup.
 	if state == State.WINDUP:

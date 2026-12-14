@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/HUD/resources/resource_bar.gd" id="1"]
+[ext_resource type="Resource" path="res://ui/HUD/resources/health.tres" id="2"]
+[ext_resource type="ShaderMaterial" path="res://ui/HUD/resources/enemy_border.tres" id="3"]
+
+[node name="EnemyHealthBar" type="Control"]
+mouse_filter = 2
+script = ExtResource("1")
+art = ExtResource("2")
+show_icon = false
+display_scale = 0.4583333333
+palette_override = ExtResource("3")
+vertical_crop = Vector2i(12, 12)

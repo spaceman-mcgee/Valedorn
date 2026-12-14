@@ -1,0 +1,21 @@
+import "res://data/dialogue/greenmere_guidance.dialogue" as guidance
+
+~ start
+if trusted
+	{{npc_name}}: {{trusted_greeting}}
+else
+	{{npc_name}}: {{greeting}}
+{{npc_name}}: How can I help? Your standing here is {{relationship}}.
+- Accept Woodland Watch [if quest_options["woodland_watch"]["can_accept"] /] [#accept=woodland_watch] => start
+- Turn in Woodland Watch [if quest_options["woodland_watch"]["can_complete"] /] [#complete=woodland_watch] => start
+- Accept Road Patrol [if quest_options["road_patrol"]["can_accept"] /] [#accept=road_patrol] => start
+- Turn in Road Patrol [if quest_options["road_patrol"]["can_complete"] /] [#complete=road_patrol] => start
+- Buy a Healing Tonic for {{tonic_price}} gold [#service=tonic] => start
+- Timber prices
+	{{npc_name}}: I sell timber for {{timber["ask_text"]}} when I have stock. I have {{timber["stock"]}} left. Mera has her own rates.
+	- Buy one timber [if timber["buy"] /] [#service=buy_timber] => start
+	- Back => start
+- Tell me about the road
+	=>< guidance/east_road
+	=> start
+- I'll be on my way => END

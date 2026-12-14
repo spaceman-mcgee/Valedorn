@@ -1,5 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3]
 
+[ext_resource type="Script" path="res://actors/player/animation/character_rig.gd" id="anim_rig"]
 [ext_resource type="Script" path="res://actors/player/class_player.gd" id="1"]
 [ext_resource type="Script" path="res://actors/player/components/energy.gd" id="2"]
 [ext_resource type="Script" path="res://actors/player/components/progression.gd" id="3"]
@@ -7,6 +8,8 @@
 [ext_resource type="Script" path="res://actors/player/classes/ranger.gd" id="5"]
 [ext_resource type="Script" path="res://actors/player/classes/magister.gd" id="6"]
 [ext_resource type="Script" path="res://actors/player/classes/hierophant.gd" id="7"]
+
+[ext_resource type="SpriteFrames" path="res://data/animation/shared_warrior_locomotion.tres" id="shared_frames"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 radius = 10.0
@@ -28,6 +31,7 @@ script = ExtResource("4")
 
 [node name="Body" type="AnimatedSprite2D" parent="Visuals"]
 texture_filter = 1
+sprite_frames = ExtResource("shared_frames")
 
 [node name="Energy" type="Node" parent="."]
 script = ExtResource("2")
@@ -42,6 +46,10 @@ script = ExtResource("5")
 
 [node name="Magister" type="Node2D" parent="AbilityHost"]
 script = ExtResource("6")
+additional_charge_cost = 0.0
 
 [node name="Hierophant" type="Node2D" parent="AbilityHost"]
 script = ExtResource("7")
+
+[node name="CharacterRig" type="Node2D" parent="Visuals"]
+script = ExtResource("anim_rig")

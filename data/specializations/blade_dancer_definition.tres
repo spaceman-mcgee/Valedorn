@@ -1,0 +1,384 @@
+[gd_resource type="Resource" script_class="ValSpecialization" format=3]
+
+[ext_resource type="Script" path="res://systems/specialization/definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/specializations/blade_dancer.tres" id="profile"]
+
+[resource]
+script = ExtResource("1")
+id = "warrior_blade_dancer"
+display_name = "Blade Dancer"
+description = "Quick footwork and flowing sword combinations."
+profile = ExtResource("profile")
+skills = {
+ "flowing_blade": {
+  "name": "Flowing Blade",
+  "description": "Heavy travel +28%",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "heavy_travel": 0.28
+  },
+  "position": [
+   0,
+   0
+  ]
+ },
+ "featherstep": {
+  "name": "Featherstep",
+  "description": "Dodge recovery −14%",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "flowing_blade": 1
+  },
+  "available": true,
+  "effects": {
+   "dodge_recovery": 0.14
+  },
+  "position": [
+   0,
+   1
+  ]
+ },
+ "pursuit": {
+  "name": "Pursuit",
+  "description": "Heavy travel +21% against fleeing foes",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "featherstep": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   0,
+   2
+  ]
+ },
+ "follow_through": {
+  "name": "Follow Through",
+  "description": "Heavy recovery −21%",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "heavy_recovery": 0.21
+  },
+  "position": [
+   0,
+   3
+  ]
+ },
+ "dancing_whirlwind": {
+  "name": "Dancing Whirlwind",
+  "description": "Move at 70% during Whirlwind",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {
+   "follow_through": 1
+  },
+  "available": true,
+  "effects": {
+   "whirlwind_move": 0.3
+  },
+  "position": [
+   0,
+   4
+  ]
+ },
+ "slipstream": {
+  "name": "Slipstream",
+  "description": "Perfect dodge grants +14% movement for 3 seconds",
+  "branch": "Momentum",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "dancing_whirlwind": 1
+  },
+  "available": true,
+  "effects": {
+   "dodge_haste": 0.14
+  },
+  "position": [
+   0,
+   5
+  ]
+ },
+ "unbound_blade": {
+  "name": "Unbound Blade",
+  "description": "Enable defined dodge-cancel windows",
+  "branch": "Momentum",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "slipstream": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   0,
+   6
+  ]
+ },
+ "rhythm_of_steel": {
+  "name": "Rhythm of Steel",
+  "description": "Eligible hits grant Rhythm. Up to 7 stacks, +3% attack speed per stack",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "rhythm": 0.03
+  },
+  "position": [
+   1,
+   0
+  ]
+ },
+ "second_wind": {
+  "name": "Second Wind",
+  "description": "Land all three combo strikes to restore 7 Energy",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "rhythm_of_steel": 1
+  },
+  "available": true,
+  "effects": {
+   "combo_energy": 7
+  },
+  "position": [
+   1,
+   1
+  ]
+ },
+ "efficient_form": {
+  "name": "Efficient Form",
+  "description": "Light strike Energy cost −14%",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "second_wind": 1
+  },
+  "available": true,
+  "effects": {
+   "light_efficiency": 0.14
+  },
+  "position": [
+   1,
+   2
+  ]
+ },
+ "cadence": {
+  "name": "Cadence",
+  "description": "Timed combo input grants +14% damage",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {
+   "efficient_form": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   1,
+   3
+  ]
+ },
+ "unbroken_rhythm": {
+  "name": "Unbroken Rhythm",
+  "description": "Complete a landed combo to refresh Rhythm",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "combo_rhythm": 1
+  },
+  "position": [
+   1,
+   4
+  ]
+ },
+ "blades_breath": {
+  "name": "Blade’s Breath",
+  "description": "Perfect dodges restore 7 Energy",
+  "branch": "Rhythm",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "unbroken_rhythm": 1
+  },
+  "available": true,
+  "effects": {
+   "dodge_energy": 7
+  },
+  "position": [
+   1,
+   5
+  ]
+ },
+ "perpetual_motion": {
+  "name": "Perpetual Motion",
+  "description": "Seven Rhythm stacks activate temporary regeneration and attack speed",
+  "branch": "Rhythm",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "blades_breath": 1
+  },
+  "available": true,
+  "effects": {"perpetual_duration": 4.0, "perpetual_regen": 0.14, "perpetual_speed": 0.07},
+  "position": [
+   1,
+   6
+  ]
+ },
+ "surgical_strike": {
+  "name": "Surgical Strike",
+  "description": "Critical chance +7 percentage points",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 1,
+  "max_rank": 1,
+  "requires": {},
+  "available": true,
+  "effects": {
+   "crit_chance": 0.07
+  },
+  "position": [
+   2,
+   0
+  ]
+ },
+ "opening_gambit": {
+  "name": "Opening Gambit",
+  "description": "After a perfect dodge, next landed attack deals +21% damage",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 4,
+  "max_rank": 1,
+  "requires": {
+   "surgical_strike": 1
+  },
+  "available": true,
+  "effects": {
+   "dodge_attack": 0.21
+  },
+  "position": [
+   2,
+   1
+  ]
+ },
+ "severing_edge": {
+  "name": "Severing Edge",
+  "description": "Combo finishers inflict Bleeding",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 7,
+  "max_rank": 1,
+  "requires": {
+   "opening_gambit": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   2
+  ]
+ },
+ "exploit_weakness": {
+  "name": "Exploit Weakness",
+  "description": "Damage +14% against Vulnerable targets",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 10,
+  "max_rank": 1,
+  "requires": {
+   "severing_edge": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   3
+  ]
+ },
+ "razors_edge": {
+  "name": "Razor’s Edge",
+  "description": "Critical chance +7 points against Bleeding targets",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 13,
+  "max_rank": 1,
+  "requires": {
+   "exploit_weakness": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   4
+  ]
+ },
+ "perfect_form": {
+  "name": "Perfect Form",
+  "description": "A landed full heavy reduces the next combo’s Energy cost",
+  "branch": "Precision",
+  "cost": 1,
+  "level": 16,
+  "max_rank": 1,
+  "requires": {
+   "razors_edge": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   5
+  ]
+ },
+ "deaths_dance": {
+  "name": "Death’s Dance",
+  "description": "Perfect dodge empowers a full heavy",
+  "branch": "Precision",
+  "cost": 3,
+  "level": 19,
+  "max_rank": 1,
+  "requires": {
+   "perfect_form": 1
+  },
+  "available": false,
+  "effects": {},
+  "position": [
+   2,
+   6
+  ]
+ }
+}

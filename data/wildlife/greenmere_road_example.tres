@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actors/wildlife/population_profile.gd" id="1"]
+[ext_resource type="Script" path="res://actors/wildlife/species.gd" id="species"]
+[ext_resource type="Resource" path="res://data/wildlife/chicken.tres" id="chicken"]
+
+[resource]
+script = ExtResource("1")
+species = Array[ExtResource("species")]([ExtResource("chicken")])
+weights = PackedInt32Array(7)
+groups = 2
+animals_per_group = 3
+minimum_road_distance = 3

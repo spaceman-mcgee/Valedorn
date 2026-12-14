@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://ct5iv8e7qw06w"
+path="res://.godot/imported/greenmere_ambient.dialogue-04797d44c761d881afc015e0d985c566.tres"
+
+[deps]
+
+source_file="res://data/dialogue/greenmere_ambient.dialogue"
+dest_files=["res://.godot/imported/greenmere_ambient.dialogue-04797d44c761d881afc015e0d985c566.tres"]
+
+[params]
+
+defaults=true

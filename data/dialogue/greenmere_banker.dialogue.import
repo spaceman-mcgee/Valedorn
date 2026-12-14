@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://b5tdfb305dmax"
+path="res://.godot/imported/greenmere_banker.dialogue-68dbe17573d354d02a1eae6844287870.tres"
+
+[deps]
+
+source_file="res://data/dialogue/greenmere_banker.dialogue"
+dest_files=["res://.godot/imported/greenmere_banker.dialogue-68dbe17573d354d02a1eae6844287870.tres"]
+
+[params]
+
+defaults=true

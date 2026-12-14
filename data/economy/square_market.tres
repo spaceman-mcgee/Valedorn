@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://systems/economy/market.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "greenmere_square"
+goods = {"feather": {"stock": 7, "demand": 7, "ask_coins": {"bronze": 14}, "bid_coins": {"bronze": 7}}, "last_breath": {"stock": 1}, "fates_favor": {"stock": 1}, "timber": {"stock": 0, "demand": 7, "value": 2.2}, "ruby": {"stock": 0, "demand": 4, "value": 1.6}, "emerald": {"stock": 0, "demand": 4, "value": 1.6}, "sapphire": {"stock": 0, "demand": 4, "value": 1.6}}
